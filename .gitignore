@@ -1,5 +1,8 @@
 # Ignore contents of .opencode
 .opencode/*
 
-# Ignore contents of .specify
+# Ignore contents of .specify (except project constitution)
 .specify/*
+!.specify/memory/
+.specify/memory/*
+!.specify/memory/constitution.md
