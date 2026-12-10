@@ -1,0 +1,5 @@
+# Ignore contents of .opencode
+.opencode/*
+
+# Ignore contents of .specify
+.specify/*
