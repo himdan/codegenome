@@ -35,7 +35,7 @@ Supersession rules:
 | ID | Title | Status | Date | Supersedes | Superseded By |
 |---|---|---|---|---|---|
 | ADR-0000 | Template | N/A | - | - | - |
-| ADR-0001 | Modular Monolith with DDD Boundaries for Foundation | Proposed | 2026-04-06 | - | - |
+| ADR-0001 | Modular Monolith with DDD Boundaries for Foundation | Accepted | 2026-12-10 | - | - |
 
 ## When to create an ADR
 

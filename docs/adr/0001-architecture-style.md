@@ -2,9 +2,9 @@
 
 - **ID**: ADR-0001
 - **Title**: Modular Monolith with DDD Boundaries for Foundation
-- **Status**: Proposed
-- **Date**: 2026-04-06
-- **Deciders**: Maintainer group (recorded consensus; or documented majority)
+- **Status**: Accepted
+- **Date**: 2026-12-10
+- **Deciders**: Mohamed Chehimi (sole maintainer; recorded consensus, 2026-12-10)
 
 ## Context
 
@@ -38,7 +38,7 @@ documentation/contracts only; no runtime service is required by default.
 - Some integration seams may be deferred until implementation ADRs.
 
 ### Follow-up
-- Approve via maintainer-group review.
+- Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-10.
 - Create/approve technology ADRs before Feature 0 sign-off.
 
 ## References
