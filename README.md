@@ -95,7 +95,28 @@ Development is planned in incremental, testable phases (see
 - `roadmap.md` — product vision, principles, roadmap, and architecture direction.
 - `.specify/memory/constitution.md` — project constitution (non-negotiable
   engineering and governance rules).
+- `docs/` — foundation governance, architecture, ADRs, and runbooks (start at [docs/README.md](docs/README.md)).
+- `investigations/` — technology investigation records and PoC/spike evidence.
+- `scripts/` — documented command entry points (bootstrap/start/stop/status/test/verify).
+- `specs/001-project-foundation/` — Feature 0 specification, plan, tasks, and contracts.
 - `.specify/` — Spec Kit templates, scripts, and workflow support files.
+
+## Quick start (Feature 0 foundation)
+
+Prerequisites: Git, Bash, Docker with Docker Compose (`docker compose`). See
+[docs/runbooks/bootstrap.md](docs/runbooks/bootstrap.md).
+
+```bash
+./scripts/bootstrap.sh   # check prerequisites / prepare local config
+./scripts/start.sh       # start required components (or report no-runtime-service baseline)
+./scripts/status.sh      # show component status/health
+./scripts/test.sh        # run foundation checks
+./scripts/verify.sh      # run required quality gates
+```
+
+Quality gates and workflow details: [docs/README.md](docs/README.md),
+[docs/governance/quality-gates.md](docs/governance/quality-gates.md),
+[docs/runbooks/validation.md](docs/runbooks/validation.md).
 
 ## Contributing
 

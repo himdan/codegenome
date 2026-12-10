@@ -1,0 +1,28 @@
+name: Foundation Quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  foundation-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Bootstrap
+        run: ./scripts/bootstrap.sh
+
+      - name: Status
+        run: ./scripts/status.sh
+
+      - name: Test
+        run: ./scripts/test.sh
+
+      - name: Verify (docs gate)
+        run: ./scripts/verify.sh
+
+      - name: Docs/ADR conformance
+        run: ./scripts/check-foundation-docs.sh

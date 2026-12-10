@@ -6,3 +6,15 @@
 !.specify/memory/
 .specify/memory/*
 !.specify/memory/constitution.md
+
+# Local environment and tool artifacts
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/
+*.log

@@ -1,0 +1,38 @@
+# Technology Investigations
+
+**Status**: Draft  
+**Owner**: Maintainer group
+
+This directory stores evidence-based investigation records for required
+technology/tooling selections. No technology is approved without a documented
+evaluation and a small proof of concept/spike.
+
+## Required areas (Feature 0)
+
+- Backend language/framework
+- Frontend framework
+- Database
+- Git integration
+- Source-code parsing / AST
+- Background processing
+- Infrastructure
+
+## Rules
+
+- Use [TEMPLATE.md](TEMPLATE.md) for each record.
+- Minimum evidence for "approved": documented evaluation + small PoC/spike.
+- Pending/in-progress records MUST have owner and target milestone.
+- At Feature 0 sign-off, no required technology area may remain pending.
+- Approved selections MUST link to an ADR (`TechnologyInvestigationRecord.decision_adr`).
+
+## Index
+
+| ID | Area | Status | Owner | Target milestone | Decision ADR |
+|---|---|---|---|---|---|
+| INV-001 | backend | planned | TBD | TBD | - |
+| INV-002 | frontend | planned | TBD | TBD | - |
+| INV-003 | database | planned | TBD | TBD | - |
+| INV-004 | git-integration | planned | TBD | TBD | - |
+| INV-005 | parsing-ast | planned | TBD | TBD | - |
+| INV-006 | background-processing | planned | TBD | TBD | - |
+| INV-007 | infrastructure | planned | TBD | TBD | - |
