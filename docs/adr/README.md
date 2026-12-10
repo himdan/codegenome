@@ -36,6 +36,8 @@ Supersession rules:
 |---|---|---|---|---|---|
 | ADR-0000 | Template | N/A | - | - | - |
 | ADR-0001 | Modular Monolith with DDD Boundaries for Foundation | Accepted | 2026-12-10 | - | - |
+| ADR-0002 | Frontend Toolchain for Future Analytics UI | Accepted | 2026-12-10 | - | - |
+| ADR-0003 | Backend Technology for Initial Control Plane | Accepted | 2026-12-10 | - | - |
 
 ## When to create an ADR
 
