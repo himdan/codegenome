@@ -2,10 +2,10 @@
 
 - **ID**: INV-004
 - **Area**: git-integration
-- **Status**: recommended (evidence captured; ADR Proposed, not approved)
+- **Status**: approved
 - **Owner**: Mohamed Chehimi (sole maintainer)
 - **Target milestone**: Feature 0 sign-off
-- **Decision ADR**: ADR-0005 (Proposed)
+- **Decision ADR**: ADR-0005 (Accepted)
 
 ## Requirement / Context
 
@@ -142,9 +142,7 @@ Assessment: convenient PHP API but inherits Git CLI dependency while adding abst
 
 ## Recommendation
 
-**Provisional recommendation (not approved): Candidate A — Git CLI behind a dedicated infrastructure adapter/port** using pinned Dockerized Git version, explicit machine-readable commands (`--pretty=format`, `--numstat`, `--name-status -z`, `-M`/`-C` with recorded thresholds, explicit merge-diff mode, `--line-porcelain` blame), and normalized application DTOs while preserving raw evidence.
-
-Do not mark ADR-0005 Accepted until maintainer explicitly approves.
+**Approved selection: Candidate A — Git CLI behind a dedicated infrastructure adapter/port** using pinned Dockerized Git version, explicit machine-readable commands (`--pretty=format`, `--numstat`, `--name-status -z`, `-M`/`-C` with recorded thresholds, explicit merge-diff mode, `--line-porcelain` blame), and normalized application DTOs while preserving raw evidence. Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-11.
 
 ## Unresolved Questions
 
@@ -159,5 +157,5 @@ Do not mark ADR-0005 Accepted until maintainer explicitly approves.
 - Spec: `specs/001-project-foundation/spec.md`
 - Constitution: `.specify/memory/constitution.md`
 - Roadmap: `roadmap.md`
-- ADR: `docs/adr/0005-git-integration.md` (Proposed)
+- ADR: `docs/adr/0005-git-integration.md` (Accepted)
 - PoC: `investigations/poc/inv-004-git-integration/`

@@ -2,9 +2,9 @@
 
 - **ID**: ADR-0005
 - **Title**: Git Integration Strategy
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-11
-- **Deciders**: Mohamed Chehimi (sole maintainer; pending review)
+- **Deciders**: Mohamed Chehimi (sole maintainer; recorded consensus, 2026-12-11)
 
 ## Context
 
@@ -17,7 +17,7 @@ INV-004 evaluated three candidates with Docker-only PoCs against a deterministic
 
 ## Decision
 
-**Proposed (not approved):** Use a **pinned Git CLI executed as a subprocess behind a dedicated infrastructure adapter/application port** as the initial Git integration mechanism.
+**Accepted:** Use a **pinned Git CLI executed as a subprocess behind a dedicated infrastructure adapter/application port** as the initial Git integration mechanism.
 
 The adapter will expose application-level operations (repository inspection, commit enumeration/metadata, diff/numstat, rename/copy detection, blame capability, repository validation) and return normalized application DTOs/records. Raw command outputs/metadata needed for audit/replay must be preservable. Domain logic must not depend on process APIs, CLI strings, or library-specific objects.
 
@@ -44,7 +44,7 @@ The adapter will expose application-level operations (repository inspection, com
 - Implement safe subprocess policy (arg-array only, no shell, timeouts, no hooks, path isolation).
 - Record Git version/config and preserve raw evidence for audit/replay.
 - Reassess libgit2 only with performance evidence if CLI becomes insufficient.
-- Re-review evidence and explicitly approve/reject this ADR (do not mark Accepted silently).
+- Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-11.
 
 ## References
 
