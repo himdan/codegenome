@@ -1,0 +1,4 @@
+services:
+  smoke:
+    image: alpine:3.20.3
+    command: ["sh", "-lc", "echo infra-smoke-ok; uname -a; sleep 1"]
