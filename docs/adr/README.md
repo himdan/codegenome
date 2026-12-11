@@ -41,7 +41,7 @@ Supersession rules:
 | ADR-0004 | Database Technology for Evidence and Metrics Store | Accepted | 2026-12-11 | - | - |
 | ADR-0005 | Git Integration Strategy | Accepted | 2026-12-11 | - | - |
 | ADR-0006 | Parsing and AST Extraction Strategy | Accepted | 2026-12-11 | - | - |
-| ADR-0007 | Background Processing Strategy | Proposed | 2026-12-11 | - | - |
+| ADR-0007 | Background Processing Strategy | Accepted | 2026-12-11 | - | - |
 
 ## When to create an ADR
 

@@ -2,10 +2,10 @@
 
 - **ID**: INV-006
 - **Area**: background-processing
-- **Status**: recommended (evidence captured; ADR Proposed, not approved)
+- **Status**: approved
 - **Owner**: Mohamed Chehimi (sole maintainer)
 - **Target milestone**: Feature 0 sign-off
-- **Decision ADR**: ADR-0007 (Proposed)
+- **Decision ADR**: ADR-0007 (Accepted)
 
 ## Requirement / Context
 
@@ -109,7 +109,7 @@ Evidence log: `/tmp/opencode/inv006-b.log`.
 
 ## Recommendation
 
-**Provisional recommendation (not approved): Candidate B — PostgreSQL-backed durable job queue as the initial background-processing foundation**, implemented behind an application job-dispatch/handler port. Prefer Symfony Messenger with Doctrine/PostgreSQL transport for Symfony control-plane integration when implementation begins (follow-up validation), while keeping domain/application logic transport-agnostic.
+**Approved selection: Candidate B — PostgreSQL-backed durable job queue as the initial background-processing foundation**, implemented behind an application job-dispatch/handler port. Prefer Symfony Messenger with Doctrine/PostgreSQL transport for Symfony control-plane integration when implementation begins (follow-up validation), while keeping domain/application logic transport-agnostic. Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-11.
 
 Rationale: reuses approved PostgreSQL, provides durable auditable job state, passes Docker-only PoC, and minimizes Feature 0 operational surface. Redis remains a viable future transport if throughput/latency evidence requires it.
 
@@ -126,5 +126,5 @@ Rationale: reuses approved PostgreSQL, provides durable auditable job state, pas
 - Spec: `specs/001-project-foundation/spec.md`
 - Constitution: `.specify/memory/constitution.md`
 - Roadmap: `roadmap.md`
-- ADR: `docs/adr/0007-background-processing-strategy.md` (Proposed)
+- ADR: `docs/adr/0007-background-processing-strategy.md` (Accepted)
 - PoC: `investigations/poc/inv-006-background-processing/`

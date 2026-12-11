@@ -34,5 +34,5 @@ evaluation and a small proof of concept/spike.
 | INV-003 | database | approved | Mohamed Chehimi | Feature 0 sign-off | ADR-0004 (Accepted) |
 | INV-004 | git-integration | approved | Mohamed Chehimi | Feature 0 sign-off | ADR-0005 (Accepted) |
 | INV-005 | parsing-ast | approved | Mohamed Chehimi | Feature 0 sign-off | ADR-0006 (Accepted) |
-| INV-006 | background-processing | recommended (evidence captured) | Mohamed Chehimi | Feature 0 sign-off | ADR-0007 (Proposed) |
+| INV-006 | background-processing | approved | Mohamed Chehimi | Feature 0 sign-off | ADR-0007 (Accepted) |
 | INV-007 | infrastructure | planned | TBD | TBD | - |

@@ -2,9 +2,9 @@
 
 - **ID**: ADR-0007
 - **Title**: Background Processing Strategy
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-11
-- **Deciders**: Mohamed Chehimi (sole maintainer; pending review)
+- **Deciders**: Mohamed Chehimi (sole maintainer; recorded consensus, 2026-12-11)
 
 ## Context
 
@@ -16,7 +16,7 @@ INV-006 ran Docker-only PoCs:
 
 ## Decision
 
-**Proposed (not approved):** Adopt a **PostgreSQL-backed durable job queue as the initial background-processing foundation**, exposed behind an application job-dispatch/handler port.
+**Accepted:** Adopt a **PostgreSQL-backed durable job queue as the initial background-processing foundation**, exposed behind an application job-dispatch/handler port.
 
 The queue transport is an infrastructure concern. Domain/application code must depend on job contracts/ports, not Redis/SQL/Messenger primitives. For Symfony control-plane implementation, prefer Symfony Messenger with a Doctrine/PostgreSQL transport (or equivalent port adapter) when implementation begins, subject to follow-up integration validation.
 
@@ -44,7 +44,7 @@ The queue transport is an infrastructure concern. Domain/application code must d
 - Define job schema/contract: idempotency key, attempts, retry/backoff, dead-letter, correlation IDs.
 - Define worker runtime/operability (supervision, concurrency, stuck-job reclaim, metrics/logs).
 - Reassess Redis/RabbitMQ only with measured throughput/latency needs.
-- Re-review evidence and explicitly approve/reject this ADR (do not mark Accepted silently).
+- Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-11.
 
 ## References
 
