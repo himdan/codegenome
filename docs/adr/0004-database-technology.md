@@ -2,9 +2,9 @@
 
 - **ID**: ADR-0004
 - **Title**: Database Technology for Evidence and Metrics Store
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-11
-- **Deciders**: Mohamed Chehimi (sole maintainer; pending review)
+- **Deciders**: Mohamed Chehimi (sole maintainer; recorded consensus, 2026-12-11)
 
 ## Context
 
@@ -19,7 +19,7 @@ INV-003 evaluated three candidates with minimal Docker-only PoCs and a represent
 
 ## Decision
 
-**Proposed (not approved):** Select **PostgreSQL** as the provisional initial database for CodeGenome.
+**Accepted:** Select **PostgreSQL** as the initial database for CodeGenome.
 
 This selection is for the primary evidence/metrics relational store. It does not mandate PostgreSQL extensions for Feature 0, does not introduce graph-database requirements, does not require premature partitioning/sharding, and does not permit storing entire Git repositories or source files in the database. JSONB may be used for flexible metadata/selected evidence payloads, but standard relational tables and constraints remain the source of truth for core relationships.
 
@@ -46,7 +46,7 @@ This selection is for the primary evidence/metrics relational store. It does not
 - If approved: pin PostgreSQL minor/patch image by digest, define Docker Compose service/healthcheck/volume/reset workflow, and document backup/restore verification.
 - Adopt versioned deterministic migrations (forward-only by default). Preferred runner when Symfony/PHP is approved: Doctrine Migrations; Alembic remains an option for Python contexts; framework-independent SQL migrations are acceptable as baseline.
 - Define schema evolution rules that preserve historical evidence and metric-definition/run versioning.
-- Re-review evidence and explicitly approve/reject this ADR (do not mark Accepted silently).
+- Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-11.
 
 ## References
 

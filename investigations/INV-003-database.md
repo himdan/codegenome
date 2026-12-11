@@ -2,10 +2,10 @@
 
 - **ID**: INV-003
 - **Area**: database
-- **Status**: recommended (evidence captured; ADR Proposed, not approved)
+- **Status**: approved
 - **Owner**: Mohamed Chehimi (sole maintainer)
 - **Target milestone**: Feature 0 sign-off
-- **Decision ADR**: ADR-0004 (Proposed)
+- **Decision ADR**: ADR-0004 (Accepted)
 
 ## Requirement / Context
 
@@ -150,7 +150,7 @@ Migration principles (independent of final framework): pinned DB version, determ
 
 ## Recommendation
 
-**Provisional recommendation (not approved): PostgreSQL 16.4 (Candidate A)** as the initial CodeGenome database.
+**Approved selection: PostgreSQL 16.4 (Candidate A)** as the initial CodeGenome database. Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-11.
 
 Rationale: strongest overall fit for integrity/auditability, JSONB+relational model, recursive lineage queries, migration ecosystem compatibility (including Symfony/Doctrine), Docker/CI reproducibility, and future concurrent worker/API workloads. MySQL is viable fallback; SQLite is limited to local/embedded/test scenarios only.
 
