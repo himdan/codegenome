@@ -33,6 +33,6 @@ evaluation and a small proof of concept/spike.
 | INV-002 | frontend | approved | Mohamed Chehimi | Feature 0 sign-off | ADR-0002 (Accepted) |
 | INV-003 | database | approved | Mohamed Chehimi | Feature 0 sign-off | ADR-0004 (Accepted) |
 | INV-004 | git-integration | approved | Mohamed Chehimi | Feature 0 sign-off | ADR-0005 (Accepted) |
-| INV-005 | parsing-ast | recommended (evidence captured) | Mohamed Chehimi | Feature 0 sign-off | ADR-0006 (Proposed) |
+| INV-005 | parsing-ast | approved | Mohamed Chehimi | Feature 0 sign-off | ADR-0006 (Accepted) |
 | INV-006 | background-processing | planned | TBD | TBD | - |
 | INV-007 | infrastructure | planned | TBD | TBD | - |

@@ -40,7 +40,7 @@ Supersession rules:
 | ADR-0003 | Backend Technology for Initial Control Plane | Accepted | 2026-12-10 | - | - |
 | ADR-0004 | Database Technology for Evidence and Metrics Store | Accepted | 2026-12-11 | - | - |
 | ADR-0005 | Git Integration Strategy | Accepted | 2026-12-11 | - | - |
-| ADR-0006 | Parsing and AST Extraction Strategy | Proposed | 2026-12-11 | - | - |
+| ADR-0006 | Parsing and AST Extraction Strategy | Accepted | 2026-12-11 | - | - |
 
 ## When to create an ADR
 

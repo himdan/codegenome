@@ -2,9 +2,9 @@
 
 - **ID**: ADR-0006
 - **Title**: Parsing and AST Extraction Strategy
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-11
-- **Deciders**: Mohamed Chehimi (sole maintainer; pending review)
+- **Deciders**: Mohamed Chehimi (sole maintainer; recorded consensus, 2026-12-11)
 
 ## Context
 
@@ -16,7 +16,7 @@ INV-005 ran Docker-only PoCs on deterministic Python/PHP/JS fixtures:
 
 ## Decision
 
-**Proposed (not approved):** Adopt **tree-sitter as the initial polyglot parsing/AST engine behind a language-aware parser adapter/port**.
+**Accepted:** Adopt **tree-sitter as the initial polyglot parsing/AST engine behind a language-aware parser adapter/port**.
 
 The adapter will expose application-level parse/extract operations and return normalized parser-agnostic DTOs/evidence records (language, grammar/parser version, source ref, AST representation/hash, extracted symbols, parse errors). Raw parser outputs/hashes needed for audit/replay must be preservable. Domain logic must not depend on tree-sitter node types/APIs or Python runtime details.
 
@@ -44,7 +44,7 @@ The adapter will expose application-level parse/extract operations and return no
 - Define normalized AST/entity evidence schema and parser error policy.
 - Add language/grammar version registry and deterministic conformance fixtures per supported language.
 - Benchmark parse throughput/memory on representative repositories before production ingestion.
-- Re-review evidence and explicitly approve/reject this ADR (do not mark Accepted silently).
+- Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-11.
 
 ## References
 

@@ -2,10 +2,10 @@
 
 - **ID**: INV-005
 - **Area**: parsing-ast
-- **Status**: recommended (evidence captured; ADR Proposed, not approved)
+- **Status**: approved
 - **Owner**: Mohamed Chehimi (sole maintainer)
 - **Target milestone**: Feature 0 sign-off
-- **Decision ADR**: ADR-0006 (Proposed)
+- **Decision ADR**: ADR-0006 (Accepted)
 
 ## Requirement / Context
 
@@ -116,7 +116,7 @@ Evidence log: `/tmp/opencode/inv005-b.log`.
 
 ## Recommendation
 
-**Provisional recommendation (not approved): Candidate A — tree-sitter as the initial polyglot parsing/AST engine behind a language-aware parser adapter/port**.
+**Approved selection: Candidate A — tree-sitter as the initial polyglot parsing/AST engine behind a language-aware parser adapter/port**. Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-11.
 
 Rationale: meets Docker-only reproducibility/determinism, supports required polyglot direction (Python/PHP/JS evidence), exposes inspectable AST and symbol extraction, and fits DDD adapter isolation. nikic/PHP-Parser may remain a PHP-specific fallback/secondary adapter only if later evidence shows gaps.
 
@@ -133,5 +133,5 @@ Rationale: meets Docker-only reproducibility/determinism, supports required poly
 - Spec: `specs/001-project-foundation/spec.md`
 - Constitution: `.specify/memory/constitution.md`
 - Roadmap: `roadmap.md`
-- ADR: `docs/adr/0006-parsing-ast-strategy.md` (Proposed)
+- ADR: `docs/adr/0006-parsing-ast-strategy.md` (Accepted)
 - PoC: `investigations/poc/inv-005-parsing-ast/`
