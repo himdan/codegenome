@@ -1,0 +1,13 @@
+{
+  "name": "codegenome/inv004-gitonomy",
+  "type": "project",
+  "require": {
+    "php": "^8.3",
+    "gitonomy/gitlib": "^1.5"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  }
+}
