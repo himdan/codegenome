@@ -82,6 +82,18 @@ No host PHP/Composer/PostgreSQL client is required for normal workflow; commands
 - Diagnostics include run/repo identifiers and timestamps; no credentials/raw secrets.
 - No prior successful evidence corrupted.
 
+## Scenario 5b — Conflict resolution unblocks ingestion (US4 / AC-006)
+
+1. After Scenario 4 leaves the repository in conflict, run the explicit resolution command (planned: `app:repository:resolve-conflict`) with repository ID, actor, and reason.
+2. Inspect repository status.
+3. Retry ingestion.
+
+**Expected**
+- Resolution action is recorded with actor/reason/timestamp (auditable).
+- Repository conflict state is cleared only by explicit operator action.
+- Prior evidence remains unchanged; no automatic history reconciliation occurs.
+- Retry does not silently resume from the pre-conflict watermark. The explicit resolution action is recorded first; any post-resolution baseline/recovery step required by runbook policy is also explicit and auditable (v1: no automatic history reconciliation). The next ingestion either succeeds only after that documented recovery step or fails with an actionable "conflict resolved but baseline action required" (or equivalent) error; the validation record captures which outcome occurred.
+
 ## Scenario 6 — Limit exceeded fails safely (FR-026)
 
 1. Set a low limit (e.g., `--max-commits=1`) on a repo with multiple commits.

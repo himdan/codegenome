@@ -16,7 +16,7 @@ Deliver Feature 1 as an ingestion foundation slice: register a Git repository (l
 **Target Platform**: Linux/Docker Compose-capable dev/CI environment (ADR-0008).  
 **Project Type**: backend modular monolith (single Symfony application, DDD module boundaries per ADR-0001).  
 **Performance Goals**: Correct, auditable, idempotent ingestion for small-to-medium repos in v1; incremental re-run ingests only new commits (SC-004/SC-005). No throughput SLO beyond safe completion/failure.  
-**Constraints**: Docker-only commands; no host PHP/Composer/DB CLIs required. No business metrics/lineage/ownership/KPI. No secrets persisted/logged. Fail safely on limit exceeded or history rewrite conflict. No `compose.yaml` runtime services added unless justified by a future ADR/feature need.  
+**Constraints**: Docker-only commands; no host PHP/Composer/DB CLIs required. No business metrics/lineage/ownership/KPI. No secrets persisted/logged. Fail safely on limit exceeded or history rewrite conflict. No unjustified runtime services; Feature 1 justifies a minimal `compose.yaml` for PostgreSQL + PHP app runtime required to execute ingestion (ADR-0004/ADR-0008), with no extra services.  
 **Scale/Scope**: v1 single-repository registration/ingestion; default-branch/head scope only; synchronous execution; exact size/time limits defined in implementation config and documented (default conservative limit, fail-safe).
 
 ## Constitution Check

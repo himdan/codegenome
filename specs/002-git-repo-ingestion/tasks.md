@@ -22,7 +22,7 @@
 - [ ] T003 [P] Add Docker-only PHP app and PostgreSQL runtime configuration for Feature 1 in `compose.yaml`, `docker/php/Dockerfile`, and `.dockerignore`
 - [ ] T004 [P] Add Symfony bootstrap/kernel/console entry points in `bin/console`, `src/Kernel.php`, `config/services.yaml`, and `config/packages/doctrine.yaml`
 - [ ] T005 [P] Configure PHPUnit and PHPStan for the new scaffold in `phpunit.xml.dist`, `phpstan.neon`, and `tests/bootstrap.php`
-- [ ] T006 [P] Update command wrappers for Docker-only app workflow in `scripts/bootstrap.sh`, `scripts/start.sh`, `scripts/status.sh`, `scripts/test.sh`, and `scripts/verify.sh`
+- [ ] T006 [P] Update command wrappers for Docker-only app workflow in `scripts/bootstrap.sh`, `scripts/start.sh`, `scripts/status.sh`, `scripts/test.sh`, and `scripts/verify.sh` (bootstrap/start/status manage compose services; test.sh runs PHPUnit in Docker; verify.sh runs docs check plus scaffolded PHP gates in Docker)
 
 ---
 
@@ -32,14 +32,14 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T007 Create base domain enums/value objects for source kind, run status, and scope in `src/Ingestion/Domain/Value/SourceKind.php`, `src/Ingestion/Domain/Value/IngestionRunStatus.php`, and `src/Ingestion/Domain/Value/ScopeRef.php`
+- [ ] T007 Create base domain enums/value objects for source kind, run status, and scope in `src/Ingestion/Domain/Value/SourceKind.php`, `src/Ingestion/Domain/Value/IngestionRunStatus.php`, and `src/Ingestion/Domain/Value/ScopeRef.php` (data-model.md: `RepositoryRegistration.source_kind/status`, `IngestionRun.status`, `IngestionRun.requested_scope/resolved_scope_ref`)
 - [ ] T008 [P] Implement canonical repository identity normalization and credential-redaction rules in `src/Ingestion/Domain/Service/RepositoryIdentityNormalizer.php` and `src/Ingestion/Domain/Service/SourceReferenceSanitizer.php`
 - [ ] T009 [P] Define ingestion ports and DTOs in `src/Ingestion/Domain/Port/GitHistoryPort.php`, `src/Ingestion/Domain/Port/IngestionStorePort.php`, `src/Ingestion/Application/DTO/CommitEvidenceDTO.php`, and `src/Ingestion/Application/DTO/FileChangeEvidenceDTO.php`
-- [ ] T010 Create initial PostgreSQL schema migration for repository/run/evidence/watermark tables and uniqueness constraints in `migrations/Version202612120001CreateIngestionSchema.php`
+- [ ] T010 Create initial PostgreSQL schema migration for repository/run/evidence/watermark tables and uniqueness constraints in `migrations/Version202612120001CreateIngestionSchema.php` (data-model.md: `RepositoryRegistration.canonical_identity`, `RepositoryAlias.normalized_alias_identity`, `CommitEvidence.repository_id+commit_sha`, `FileChangeEvidence.ordinal`, `IngestionWatermark.repository_id+scope_ref`)
 - [ ] T011 [P] Implement Doctrine persistence mappings/repositories for core records in `src/Ingestion/Infrastructure/Persistence/DoctrineRepositoryRegistrationStore.php` and `src/Ingestion/Infrastructure/Persistence/DoctrineIngestionRunStore.php`
-- [ ] T012 [P] Implement safe error/diagnostics model and run transition guard in `src/Ingestion/Domain/Service/IngestionRunTransitionGuard.php` and `src/Ingestion/Application/DTO/SafeIngestionError.php`
+- [ ] T012 [P] Implement safe error/diagnostics model and run transition guard in `src/Ingestion/Domain/Service/IngestionRunTransitionGuard.php` and `src/Ingestion/Application/DTO/SafeIngestionError.php` (data-model.md: `IngestionRun.status` transitions, `IngestionRun.error_category/safe_error_message`)
 - [ ] T013 [P] Add shared test fixtures/helpers for Git fixtures and DB-backed integration tests in `tests/Integration/Ingestion/FixtureGitRepositoryFactory.php` and `tests/Integration/Ingestion/DatabaseTestCase.php`
-- [ ] T014 Configure console command wiring and service autowiring for ingestion module in `config/services.yaml` and `src/Ingestion/Infrastructure/Console/.gitkeep`
+- [ ] T014 Configure console command wiring and service autowiring for ingestion module in `config/services.yaml` (register ingestion handlers/commands as services)
 
 **Checkpoint**: Foundation ready - user story implementation can begin.
 
@@ -58,10 +58,10 @@
 
 ### Implementation for User Story 1
 
-- [ ] T017 [P] [US1] Create repository registration and alias domain models in `src/Ingestion/Domain/Model/RepositoryRegistration.php` and `src/Ingestion/Domain/Model/RepositoryAlias.php`
+- [ ] T017 [P] [US1] Create repository registration and alias domain models in `src/Ingestion/Domain/Model/RepositoryRegistration.php` and `src/Ingestion/Domain/Model/RepositoryAlias.php` (data-model.md: `RepositoryRegistration.*`, `RepositoryAlias.*`)
 - [ ] T018 [P] [US1] Add registration command/result DTOs in `src/Ingestion/Application/Command/RegisterRepositoryCommand.php` and `src/Ingestion/Application/DTO/RegisterRepositoryResult.php`
 - [ ] T019 [US1] Implement registration use-case handler (validate, normalize, dedupe, alias-link) in `src/Ingestion/Application/Handler/RegisterRepositoryHandler.php`
-- [ ] T020 [US1] Implement repository registration persistence methods (find/create/link alias) in `src/Ingestion/Infrastructure/Persistence/DoctrineRepositoryRegistrationStore.php`
+- [ ] T020 [US1] Implement repository registration persistence methods (find/create/link alias) in `src/Ingestion/Infrastructure/Persistence/DoctrineRepositoryRegistrationStore.php` (data-model.md: `RepositoryRegistration.canonical_identity/primary_source_reference`, `RepositoryAlias.normalized_alias_identity`)
 - [ ] T021 [US1] Implement `app:repository:register` console command per contract in `src/Ingestion/Infrastructure/Console/RegisterRepositoryConsoleCommand.php`
 - [ ] T022 [US1] Add repository status query/read model for last-run/watermark observability in `src/Ingestion/Application/DTO/RepositoryStatusResult.php` and `src/Ingestion/Infrastructure/Persistence/DoctrineRepositoryRegistrationStore.php`
 
@@ -82,11 +82,11 @@
 
 ### Implementation for User Story 2
 
-- [ ] T025 [P] [US2] Create ingestion run, commit evidence, and file-change evidence domain models in `src/Ingestion/Domain/Model/IngestionRun.php`, `src/Ingestion/Domain/Model/CommitEvidence.php`, and `src/Ingestion/Domain/Model/FileChangeEvidence.php`
-- [ ] T026 [P] [US2] Implement Git CLI adapter probe/scope/commit listing/commit detail operations in `src/Ingestion/Infrastructure/Git/GitCliAdapter.php`
-- [ ] T027 [US2] Implement Git CLI adapter file-change parsing (name-status/numstat/rename-copy/binary) in `src/Ingestion/Infrastructure/Git/GitCliAdapter.php`
-- [ ] T028 [US2] Implement ingestion run/evidence persistence methods (create/finalize run, insert evidence, counts) in `src/Ingestion/Infrastructure/Persistence/DoctrineIngestionRunStore.php`
-- [ ] T029 [US2] Implement ingestion use-case handler for initial sync run (default-branch scope, run lifecycle, evidence capture) in `src/Ingestion/Application/Handler/IngestRepositoryHandler.php`
+- [ ] T025 [P] [US2] Create ingestion run, commit evidence, and file-change evidence domain models in `src/Ingestion/Domain/Model/IngestionRun.php`, `src/Ingestion/Domain/Model/CommitEvidence.php`, and `src/Ingestion/Domain/Model/FileChangeEvidence.php` (data-model.md: `IngestionRun.status/counts`, `CommitEvidence.raw/utc timestamps`, `FileChangeEvidence.change_type/old_path/new_path`)
+- [ ] T026 [P] [US2] Implement Git CLI adapter probe/scope/commit listing/commit detail operations in `src/Ingestion/Infrastructure/Git/GitCliAdapter.php` (data-model.md: `IngestionRun.git_adapter_version/resolved_scope_ref/resolved_head_sha`, `CommitEvidence.*`)
+- [ ] T027 [US2] Implement Git CLI adapter file-change parsing (name-status/numstat/rename-copy/binary) in `src/Ingestion/Infrastructure/Git/GitCliAdapter.php` (data-model.md: `FileChangeEvidence.ordinal/change_type/path/old_path/new_path/additions/deletions/is_binary/rename_score/copy_score`)
+- [ ] T028 [US2] Implement ingestion run/evidence persistence methods (create/finalize run, insert evidence, counts) in `src/Ingestion/Infrastructure/Persistence/DoctrineIngestionRunStore.php` (data-model.md: `IngestionRun.*`, `CommitEvidence.repository_id+commit_sha`, `FileChangeEvidence` deterministic key)
+- [ ] T029 [US2] Implement ingestion use-case handler for initial sync run (default-branch scope, run lifecycle, evidence capture) in `src/Ingestion/Application/Handler/IngestRepositoryHandler.php` (data-model.md: `IngestionRun.status/started_at/finished_at`, `CommitEvidence.ingestion_run_id`, `FileChangeEvidence.ingestion_run_id`)
 - [ ] T030 [US2] Implement `app:ingestion:run` console command per contract in `src/Ingestion/Infrastructure/Console/IngestRepositoryConsoleCommand.php`
 - [ ] T031 [US2] Implement `app:ingestion:status` console command and repository/run status lookup in `src/Ingestion/Infrastructure/Console/IngestionStatusConsoleCommand.php`
 - [ ] T032 [US2] Add raw evidence artifact/reference capture and safe diagnostics persistence in `src/Ingestion/Infrastructure/Persistence/DoctrineIngestionRunStore.php` and `src/Ingestion/Infrastructure/Git/GitCliAdapter.php`
@@ -108,11 +108,11 @@
 
 ### Implementation for User Story 3
 
-- [ ] T035 [P] [US3] Create watermark domain model and policy service in `src/Ingestion/Domain/Model/IngestionWatermark.php` and `src/Ingestion/Domain/Service/WatermarkConflictPolicy.php`
-- [ ] T036 [US3] Implement watermark persistence (load/update active watermark per repo+scope) in `src/Ingestion/Infrastructure/Persistence/DoctrineIngestionRunStore.php`
+- [ ] T035 [P] [US3] Create watermark domain model and policy service in `src/Ingestion/Domain/Model/IngestionWatermark.php` and `src/Ingestion/Domain/Service/WatermarkConflictPolicy.php` (data-model.md: `IngestionWatermark.last_ingested_commit_sha`, `IngestionWatermark.status`)
+- [ ] T036 [US3] Implement watermark persistence (load/update active watermark per repo+scope) in `src/Ingestion/Infrastructure/Persistence/DoctrineIngestionRunStore.php` (data-model.md: `IngestionWatermark.repository_id+scope_ref`, `IngestionWatermark.last_ingested_commit_sha/last_successful_run_id`)
 - [ ] T037 [US3] Add incremental commit selection (`afterSha`/ancestry-safe range) to Git adapter in `src/Ingestion/Infrastructure/Git/GitCliAdapter.php`
-- [ ] T038 [US3] Update ingestion handler for idempotent no-op and incremental ingest flow in `src/Ingestion/Application/Handler/IngestRepositoryHandler.php`
-- [ ] T039 [US3] Enforce idempotent insert behavior for commit/file-change evidence in `src/Ingestion/Infrastructure/Persistence/DoctrineIngestionRunStore.php`
+- [ ] T038 [US3] Update ingestion handler for idempotent no-op and incremental ingest flow in `src/Ingestion/Application/Handler/IngestRepositoryHandler.php` (data-model.md: `IngestionRun.commits_discovered/commits_ingested/commits_skipped`, `IngestionWatermark.status`)
+- [ ] T039 [US3] Enforce idempotent insert behavior for commit/file-change evidence in `src/Ingestion/Infrastructure/Persistence/DoctrineIngestionRunStore.php` (data-model.md: `CommitEvidence.repository_id+commit_sha`, `FileChangeEvidence` deterministic key)
 
 **Checkpoint**: US3 works independently (idempotent + incremental).
 
@@ -127,14 +127,18 @@
 ### Tests for User Story 4
 
 - [ ] T040 [P] [US4] Add integration test for invalid source safe failure diagnostics in `tests/Integration/Ingestion/IngestionFailureSafetyTest.php`
-- [ ] T041 [P] [US4] Add integration test for history-rewrite conflict blocking and limit-exceeded safe failure in `tests/Integration/Ingestion/IngestionConflictAndLimitTest.php`
+- [ ] T041 [P] [US4] Add integration test for history-rewrite conflict blocking and limit-exceeded safe failure in `tests/Integration/Ingestion/IngestionConflictAndLimitTest.php` (data-model.md: `RepositoryRegistration.status`, `IngestionRun.error_category/conflict_detected`)
 
 ### Implementation for User Story 4
 
 - [ ] T042 [P] [US4] Implement redaction/error-mapping utilities for git/validation failures in `src/Ingestion/Domain/Service/SourceReferenceSanitizer.php` and `src/Ingestion/Application/DTO/SafeIngestionError.php`
-- [ ] T043 [US4] Implement history-rewrite detection and repository conflict-state blocking in `src/Ingestion/Application/Handler/IngestRepositoryHandler.php` and `src/Ingestion/Infrastructure/Persistence/DoctrineRepositoryRegistrationStore.php`
-- [ ] T044 [US4] Implement configurable safe-limit enforcement (max commits/runtime) with transactional fail-safe behavior in `src/Ingestion/Application/Handler/IngestRepositoryHandler.php`
+- [ ] T043 [US4] Implement history-rewrite detection and repository conflict-state blocking (no incremental ingest while conflicted) in `src/Ingestion/Application/Handler/IngestRepositoryHandler.php` and `src/Ingestion/Infrastructure/Persistence/DoctrineRepositoryRegistrationStore.php` (data-model.md: `RepositoryRegistration.status`, `IngestionRun.conflict_detected`, `IngestionWatermark.status`)
+- [ ] T044 [US4] Implement configurable safe-limit enforcement (max commits per run, max changed files per commit, max runtime seconds) with transactional fail-safe behavior in `config/packages/ingestion.yaml`, `config/services.yaml`, and `src/Ingestion/Application/Handler/IngestRepositoryHandler.php` (data-model.md: `IngestionRun.config_snapshot`, `IngestionRun.error_category`)
 - [ ] T045 [US4] Persist and expose safe failure summaries in status command/output in `src/Ingestion/Infrastructure/Persistence/DoctrineIngestionRunStore.php` and `src/Ingestion/Infrastructure/Console/IngestionStatusConsoleCommand.php`
+- [ ] T046 [US4] Implement explicit operator conflict-resolution action that records actor/reason/timestamp and unblocks repository for ingestion in `src/Ingestion/Application/Command/ResolveIngestionConflictCommand.php`, `src/Ingestion/Application/Handler/ResolveIngestionConflictHandler.php`, `src/Ingestion/Infrastructure/Persistence/DoctrineRepositoryRegistrationStore.php`, and `src/Ingestion/Infrastructure/Console/ResolveIngestionConflictConsoleCommand.php` (contract: `contracts/conflict-resolution-contract.md`)
+- [ ] T047 [P] [US4] Add integration test proving conflicted repository is blocked until resolution action is recorded, then incremental ingestion can proceed in `tests/Integration/Ingestion/ResolveIngestionConflictCommandTest.php`
+- [ ] T048 [P] [US4] Document safe ingestion limit policy/defaults, config keys, and fail-safe operator behavior in `docs/runbooks/local-development.md` and `docs/runbooks/validation.md`
+- [ ] T049 [P] [US4] Document supported HTTPS credential injection mechanism (env/secret mount only), confirm no-persistence/redaction rules, and add verification steps in `docs/runbooks/local-development.md` and `tests/Integration/Ingestion/IngestionFailureSafetyTest.php` (spec FR-024)
 
 **Checkpoint**: US4 works independently; failures are safe and actionable.
 
@@ -144,11 +148,11 @@
 
 **Purpose**: Documentation, hardening, and end-to-end validation.
 
-- [ ] T046 [P] Update runbooks for Feature 1 Docker/console workflow in `docs/runbooks/bootstrap.md`, `docs/runbooks/local-development.md`, and `docs/runbooks/validation.md`
-- [ ] T047 [P] Update governance/quality command mappings for scaffolded PHP tooling in `docs/governance/quality-gates.md`, `docs/governance/testing-strategy.md`, and `docs/governance/ci-quality-gates.md`
-- [ ] T048 Run quickstart validation scenarios and record evidence in `specs/002-git-repo-ingestion/quickstart.md`
-- [ ] T049 [P] Add/adjust CI workflow for Docker-only PHP tests and quality gates in `.github/workflows/foundation-quality.yml`
-- [ ] T050 Perform code cleanup and final constitution/contract conformance pass in `specs/002-git-repo-ingestion/plan.md` and `specs/002-git-repo-ingestion/spec.md`
+- [ ] T050 [P] Update runbooks for Feature 1 Docker/console workflow in `docs/runbooks/bootstrap.md`, `docs/runbooks/local-development.md`, and `docs/runbooks/validation.md`
+- [ ] T051 [P] Update governance/quality command mappings for scaffolded PHP tooling in `docs/governance/quality-gates.md`, `docs/governance/testing-strategy.md`, and `docs/governance/ci-quality-gates.md` (map Docker-wrapped PHPUnit/PHPStan/format/lint commands)
+- [ ] T052 Run quickstart validation scenarios and record evidence in `specs/002-git-repo-ingestion/quickstart.md`
+- [ ] T053 [P] Add/adjust CI workflow for Docker-only PHP tests and quality gates in `.github/workflows/foundation-quality.yml` (use the same scripts: bootstrap/start/status/test/verify)
+- [ ] T054 Perform final conformance pass (verify FR/AC mapping, scope guard no metrics/lineage/ownership/KPI, commands/docs/contracts aligned) and record evidence in `specs/002-git-repo-ingestion/quickstart.md`
 
 ---
 
@@ -178,7 +182,7 @@
 - US1 tests T015/T016 can run in parallel.
 - US2 model/adapter tasks T025/T026 can run in parallel.
 - US3 tests T033/T034 can run in parallel; US4 tests T040/T041 in parallel.
-- Polish docs/CI tasks T046/T047/T049 can run in parallel.
+- Docs/CI tasks T048/T049/T050/T051/T053 can run in parallel (across phases where dependencies allow).
 
 ## Parallel Example: User Story 2
 
