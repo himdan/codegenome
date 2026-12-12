@@ -2,9 +2,9 @@
 
 - **ID**: ADR-0008
 - **Title**: Local Infrastructure Baseline
-- **Status**: Proposed
-- **Date**: 2026-12-11
-- **Deciders**: Mohamed Chehimi (sole maintainer; pending review)
+- **Status**: Accepted
+- **Date**: 2026-12-12
+- **Deciders**: Mohamed Chehimi (sole maintainer; recorded consensus, 2026-12-12)
 
 ## Context
 
@@ -14,7 +14,7 @@ INV-007 confirmed Docker + Docker Compose v2 availability and executed a minimal
 
 ## Decision
 
-**Proposed (not approved):** Adopt **Docker + Docker Compose v2 as the local infrastructure baseline**, with **no persistent application/database/worker runtime services and no `compose.yaml` in Feature 0** until a concrete runtime component is justified by an approved ADR/feature need.
+**Accepted:** Adopt **Docker + Docker Compose v2 as the local infrastructure baseline**, with **no persistent application/database/worker runtime services and no `compose.yaml` in Feature 0** until a concrete runtime component is justified by an approved ADR/feature need.
 
 When a runtime component is later justified, it must be introduced via pinned images, Compose config, and updated start/stop/status/runbook documentation.
 
@@ -38,7 +38,7 @@ When a runtime component is later justified, it must be introduced via pinned im
 - Document minimum supported Docker/Compose versions in bootstrap/runbook.
 - When adding first justified runtime service: add pinned `compose.yaml`, healthchecks, `.env.example` vars, and update start/stop/status/runbooks.
 - Consider CI smoke for Compose once a real compose stack exists.
-- Re-review evidence and explicitly approve/reject this ADR (do not mark Accepted silently).
+- Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-12.
 
 ## References
 

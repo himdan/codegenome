@@ -2,10 +2,10 @@
 
 - **ID**: INV-007
 - **Area**: infrastructure
-- **Status**: recommended (evidence captured; ADR Proposed, not approved)
+- **Status**: approved
 - **Owner**: Mohamed Chehimi (sole maintainer)
 - **Target milestone**: Feature 0 sign-off
-- **Decision ADR**: ADR-0008 (Proposed)
+- **Decision ADR**: ADR-0008 (Accepted)
 
 ## Requirement / Context
 
@@ -93,7 +93,7 @@ Observed implementation already aligns with Candidate A:
 
 ## Recommendation
 
-**Provisional recommendation (not approved): Candidate A — Docker + Docker Compose v2 minimal baseline for Feature 0, with no persistent runtime services and no `compose.yaml` until justified by an approved ADR/feature need.**
+**Approved selection: Candidate A — Docker + Docker Compose v2 minimal baseline for Feature 0, with no persistent runtime services and no `compose.yaml` until justified by an approved ADR/feature need.** Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-12.
 
 Rationale: satisfies Docker Compose baseline and reproducibility with minimal operational surface; aligns with existing scripts/runbook and Feature 0 no-unjustified-infrastructure rule.
 
@@ -108,6 +108,6 @@ Rationale: satisfies Docker Compose baseline and reproducibility with minimal op
 - Spec: `specs/001-project-foundation/spec.md`
 - Constitution: `.specify/memory/constitution.md`
 - Roadmap: `roadmap.md`
-- ADR: `docs/adr/0008-infrastructure-baseline.md` (Proposed)
+- ADR: `docs/adr/0008-infrastructure-baseline.md` (Accepted)
 - Runbook: `docs/runbooks/local-development.md`
 - PoC: `investigations/poc/inv-007-infrastructure/`
