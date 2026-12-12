@@ -19,24 +19,20 @@ Thumbs.db
 .idea/
 *.log
 
-# PHP/Symfony scaffold
-/vendor/
-/var/
-/.phpunit.cache/
-/composer.phar
-/auth.json
+# Backend (Symfony/PHP scaffold)
+/backend/vendor/
+/backend/var/
+/backend/.phpunit.cache/
+/backend/composer.phar
+/backend/auth.json
+/backend/.env.local
+/backend/.env.local.php
+/backend/.env.*.local
+/backend/config/secrets/prod/prod.decrypt.private.php
+/backend/public/bundles/
+/backend/phpunit.xml
 
-###> symfony/framework-bundle ###
-/.env.local
-/.env.local.php
-/.env.*.local
-/config/secrets/prod/prod.decrypt.private.php
-/public/bundles/
-/var/
-/vendor/
-###< symfony/framework-bundle ###
-
-###> phpunit/phpunit ###
-/phpunit.xml
-/.phpunit.cache/
-###< phpunit/phpunit ###
+# Backend env files (use root .env.example + compose env vars)
+/backend/.env
+/backend/.env.*
+!/backend/.env.example

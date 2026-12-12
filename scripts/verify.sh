@@ -42,9 +42,13 @@ case "$gate" in
     ;;
   all)
     run_docs
-    run_phpstan
-    run_phpunit
-    echo "[verify] NOTE: format gate is pending formatter config (PHP-CS-Fixer/Pint)."
+    if [ -f backend/composer.json ]; then
+      run_phpstan
+      run_phpunit
+      echo "[verify] NOTE: format gate is pending formatter config (PHP-CS-Fixer/Pint)."
+    else
+      echo "[verify] No backend scaffold detected."
+    fi
     ;;
   *)
     echo "[verify] ERROR: unknown gate '$gate' (use: all|format|lint|typecheck|test|docs)" >&2

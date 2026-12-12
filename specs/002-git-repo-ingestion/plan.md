@@ -58,31 +58,41 @@ specs/002-git-repo-ingestion/
 ### Source Code (repository root)
 
 ```text
-src/
-├── Ingestion/
-│   ├── Domain/
-│   │   ├── Model/                 # RepositoryRegistration, IngestionRun, CommitEvidence, FileChangeEvidence, IngestionWatermark
-│   │   ├── Value/                 # CanonicalRepositoryIdentity, SourceReference, CommitSha, ScopeRef, RunStatus
-│   │   ├── Service/               # identity normalization, conflict/idempotency rules (pure)
-│   │   └── Port/                  # GitHistoryPort, IngestionStorePort, Clock/Id ports as needed
-│   ├── Application/
-│   │   ├── Command/               # RegisterRepository, TriggerIngestion
-│   │   ├── Handler/               # use-case handlers
-│   │   └── DTO/                   # command/result DTOs
-│   └── Infrastructure/
-│       ├── Git/                   # GitCliAdapter (ADR-0005)
-│       ├── Persistence/           # PostgreSQL repositories/migrations
-│       └── Console/               # Symfony console commands (v1 sync entry point)
+compose.yaml                       # root Docker Compose (PostgreSQL + PHP app)
+.env.example                       # root env template (compose/runtime overrides)
 
-tests/
-├── Unit/Ingestion/
-└── Integration/Ingestion/
+backend/
+├── composer.json
+├── composer.lock
+├── bin/
+├── config/
+├── docker/php/Dockerfile
+├── migrations/
+├── public/
+├── src/
+│   └── Ingestion/
+│       ├── Domain/
+│       │   ├── Model/                 # RepositoryRegistration, IngestionRun, CommitEvidence, FileChangeEvidence, IngestionWatermark
+│       │   ├── Value/                 # CanonicalRepositoryIdentity, SourceReference, CommitSha, ScopeRef, RunStatus
+│       │   ├── Service/               # identity normalization, conflict/idempotency rules (pure)
+│       │   └── Port/                  # GitHistoryPort, IngestionStorePort, Clock/Id ports as needed
+│       ├── Application/
+│       │   ├── Command/               # RegisterRepository, TriggerIngestion
+│       │   ├── Handler/               # use-case handlers
+│       │   └── DTO/                   # command/result DTOs
+│       └── Infrastructure/
+│           ├── Git/                   # GitCliAdapter (ADR-0005)
+│           ├── Persistence/           # PostgreSQL repositories/migrations
+│           └── Console/               # Symfony console commands (v1 sync entry point)
+└── tests/
+    ├── Unit/Ingestion/
+    └── Integration/Ingestion/
 
 docs/
 └── runbooks/                      # update when commands/scaffold exist
 ```
 
-**Structure Decision**: Single backend modular-monolith structure under `src/Ingestion/*` following ADR-0001 boundaries. No frontend, no separate worker service in v1. Docker/Compose files added only when the application scaffold requires them (ADR-0008).
+**Structure Decision**: Monorepo-style layout with the Symfony backend isolated under `backend/` (`backend/src/Ingestion/*` follows ADR-0001 boundaries). Root keeps compose/scripts/docs/specs. No frontend, no separate worker service in v1. Docker/Compose files remain minimal and justified (ADR-0008).
 
 ## Complexity Tracking
 

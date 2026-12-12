@@ -24,12 +24,23 @@
 ├── investigations/                # Technology investigation records + spikes
 ├── scripts/                       # Standard command wrappers (local + CI)
 ├── .github/workflows/             # CI workflows
-└── .env.example                   # Local env template (no secrets)
+├── compose.yaml                   # Root Docker Compose entrypoint (when justified)
+├── .env.example                   # Local env template (no secrets)
+└── backend/                       # Symfony/PHP backend application (when scaffolded)
+    ├── src/
+    ├── tests/
+    ├── config/
+    ├── migrations/
+    ├── bin/
+    ├── public/
+    ├── docker/
+    └── composer.json
 ```
 
 ## Rules
 
-- Governance/spec artifacts are separated from future source code.
-- No business-feature source modules are created in Feature 0.
+- Governance/spec artifacts are separated from application source code.
+- The backend Symfony application lives under `backend/`; do not place backend runtime code at repository root.
+- Future frontend (per ADR-0002) should live under `frontend/` as a sibling to `backend/`.
 - New runtime services/infra require justification and ADR/investigation evidence.
 - `docs/README.md` is the single documentation discovery index.

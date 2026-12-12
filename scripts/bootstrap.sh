@@ -22,7 +22,7 @@ if [ ! -f .env ] && [ -f .env.example ]; then
   echo "[bootstrap] Note: .env not found. You may copy .env.example to .env for local overrides."
 fi
 
-chmod +x scripts/*.sh bin/console 2>/dev/null || true
+chmod +x scripts/*.sh backend/bin/console backend/bin/phpunit 2>/dev/null || true
 
 if [ -f compose.yaml ] || [ -f docker-compose.yml ]; then
   echo "[bootstrap] Building Docker images..."

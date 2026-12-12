@@ -17,11 +17,11 @@ services:
 
   php:
     build:
-      context: .
+      context: ./backend
       dockerfile: docker/php/Dockerfile
     working_dir: /app
     volumes:
-      - ./:/app
+      - ./backend:/app
     environment:
       APP_ENV: ${APP_ENV:-dev}
       APP_SECRET: ${APP_SECRET:-change-me-dev-secret}
