@@ -10,7 +10,7 @@
 - [x] All 7 required technology areas have approved ADRs with investigation+PoC evidence
 - [x] 0 required technology areas pending at sign-off
 - [x] No unjustified infrastructure/components (no `compose.yaml`; no runtime service added; baseline documented)
-- [ ] Bootstrap/start/status/test/verify run on clean Docker Compose-capable environment (latest run recorded)
+- [x] Bootstrap/start/status/test/verify run and recorded (2026-12-12; local Docker Compose-capable environment; see `docs/runbooks/validation.md`)
 
 ## Technology areas
 
