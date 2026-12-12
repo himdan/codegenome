@@ -1,28 +1,28 @@
 # Feature 0 Sign-off Checklist
 
-**Status**: Draft  
+**Status**: In progress  
 **Owner**: Maintainer group
 
 ## Required sign-off gates
 
 - [ ] FR-001..FR-041 reviewed and satisfied (see spec)
 - [ ] SC-001..SC-008 evidenced
-- [ ] All 7 required technology areas have approved ADRs with investigation+PoC evidence
-- [ ] 0 required technology areas pending at sign-off
-- [ ] No unjustified infrastructure/components
-- [ ] Bootstrap/start/status/test/verify run on clean Docker Compose-capable environment
+- [x] All 7 required technology areas have approved ADRs with investigation+PoC evidence
+- [x] 0 required technology areas pending at sign-off
+- [x] No unjustified infrastructure/components (no `compose.yaml`; no runtime service added; baseline documented)
+- [ ] Bootstrap/start/status/test/verify run on clean Docker Compose-capable environment (latest run recorded)
 
 ## Technology areas
 
 | Area | Investigation | PoC/Spike evidence | ADR | Status |
 |---|---|---|---|---|
-| backend | investigations/INV-001-backend.md | TBD | TBD | pending |
-| frontend | investigations/INV-002-frontend.md | TBD | TBD | pending |
-| database | investigations/INV-003-database.md | TBD | TBD | pending |
-| git-integration | investigations/INV-004-git-integration.md | TBD | TBD | pending |
-| parsing-ast | investigations/INV-005-parsing-ast.md | TBD | TBD | pending |
-| background-processing | investigations/INV-006-background-processing.md | TBD | TBD | pending |
-| infrastructure | investigations/INV-007-infrastructure.md | TBD | TBD | pending |
+| backend | investigations/INV-001-backend.md | investigations/poc/inv-001-backend/ (logs: /tmp/opencode/inv001-go-build.log, /tmp/opencode/inv001-go-test.log, /tmp/opencode/inv001-python-build.log, /tmp/opencode/inv001-php-build.log) | docs/adr/0003-backend-technology.md | approved (ADR-0003 Accepted 2026-12-10) |
+| frontend | investigations/INV-002-frontend.md | Docker-only Angular/React+Vite PoC (logs: /tmp/opencode/frontend-spike/*) | docs/adr/0002-frontend-toolchain.md | approved (ADR-0002 Accepted 2026-12-10) |
+| database | investigations/INV-003-database.md | investigations/poc/inv-003-database/ (Postgres/MySQL/SQLite Docker-only runs) | docs/adr/0004-database-technology.md | approved (ADR-0004 Accepted 2026-12-11) |
+| git-integration | investigations/INV-004-git-integration.md | investigations/poc/inv-004-git-integration/ (logs: /tmp/opencode/inv004-a-run2.log, /tmp/opencode/inv004-b-run.log, /tmp/opencode/inv004-c-run2.log) | docs/adr/0005-git-integration.md | approved (ADR-0005 Accepted 2026-12-11) |
+| parsing-ast | investigations/INV-005-parsing-ast.md | investigations/poc/inv-005-parsing-ast/ (logs: /tmp/opencode/inv005-a.log, /tmp/opencode/inv005-b.log) | docs/adr/0006-parsing-ast-strategy.md | approved (ADR-0006 Accepted 2026-12-11) |
+| background-processing | investigations/INV-006-background-processing.md | investigations/poc/inv-006-background-processing/ (logs: /tmp/opencode/inv006-a.log, /tmp/opencode/inv006-b.log) | docs/adr/0007-background-processing-strategy.md | approved (ADR-0007 Accepted 2026-12-11) |
+| infrastructure | investigations/INV-007-infrastructure.md | investigations/poc/inv-007-infrastructure/ (log: /tmp/opencode/inv007.log) | docs/adr/0008-infrastructure-baseline.md | approved (ADR-0008 Accepted 2026-12-12) |
 
 ## Evidence links
 

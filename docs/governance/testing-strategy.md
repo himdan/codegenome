@@ -20,7 +20,7 @@ Foundation phase (Feature 0): documentation, decision records, scripts, and CI w
 ## Conventions
 
 - Tests/checks are runnable locally and in CI via same command wrappers.
-- Naming/location for future code tests will be defined by approved tooling ADR.
+- Approved tooling (ADR-0002/0003): backend PHPUnit + PHPStan; frontend Angular test runner (Karma/Jasmine via Angular CLI) + TypeScript `tsc --noEmit` + ESLint + Prettier. Exact commands are registered when the corresponding project scaffold/config is added.
 - Required gates must emit actionable failure messages.
 
 ## Ownership

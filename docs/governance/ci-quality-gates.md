@@ -11,15 +11,15 @@
 - Gate output must be actionable (what failed, where, how to fix).
 - Evidence (logs/artifacts) retained in CI run.
 
-## Gate command mapping (pending tooling ADRs)
+## Gate command mapping (approved tooling; scaffold pending for code gates)
 
-| Gate | Command | Evidence output |
-|---|---|---|
-| format | `scripts/verify.sh --gate format` | CI log |
-| lint | `scripts/verify.sh --gate lint` | CI log |
-| typecheck | `scripts/verify.sh --gate typecheck` | CI log |
-| test | `scripts/test.sh` | CI log |
-| docs/adr conformance | `scripts/check-foundation-docs.sh` | CI log |
+| Gate | Command | Approved tooling / ADR | Evidence output |
+|---|---|---|---|
+| format | `scripts/verify.sh --gate format` | PHP-CS-Fixer/PHP_CodeSniffer + Prettier (ADR-0002/0003) | CI log / actionable pending-scaffold message |
+| lint | `scripts/verify.sh --gate lint` | PHPStan + ESLint (ADR-0002/0003) | CI log / actionable pending-scaffold message |
+| typecheck | `scripts/verify.sh --gate typecheck` | PHPStan + TypeScript `tsc --noEmit` (ADR-0002/0003) | CI log / actionable pending-scaffold message |
+| test | `scripts/test.sh` | docs conformance now; PHPUnit / Angular test runner when scaffolded (ADR-0002/0003) | CI log |
+| docs/adr conformance | `scripts/check-foundation-docs.sh` | Foundation conformance script | CI log |
 
 ## Waivers
 
