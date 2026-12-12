@@ -1,12 +1,13 @@
 # Feature 0 Sign-off Checklist
 
-**Status**: Evidence complete (maintainer sign-off pending)  
-**Owner**: Maintainer group
+**Status**: Signed off  
+**Owner**: Maintainer group  
+**Accepted by**: Mohamed Chehimi (sole maintainer, recorded consensus), 2026-12-12
 
 ## Required sign-off gates
 
 - [x] FR-001..FR-041 reviewed and satisfied (see `specs/001-project-foundation/checklists/fr-review.md`; FR-035 noted as local run, clean-room designed)
-- [x] SC-001..SC-008 evidenced (see `specs/001-project-foundation/checklists/sc-evidence.md`; SC-001/SC-005/SC-006 include explicit scope/clean-room notes)
+- [x] SC-001..SC-008 evidenced (see `specs/001-project-foundation/checklists/sc-evidence.md`; SC-001/SC-005/SC-006 scope/clean-room notes accepted by maintainer on 2026-12-12)
 - [x] All 7 required technology areas have approved ADRs with investigation+PoC evidence
 - [x] 0 required technology areas pending at sign-off
 - [x] No unjustified infrastructure/components (no `compose.yaml`; no runtime service added; baseline documented)

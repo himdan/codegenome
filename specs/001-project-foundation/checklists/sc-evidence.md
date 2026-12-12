@@ -28,4 +28,4 @@ Status legend: `EVIDENCED` = sufficient evidence recorded; `PARTIAL` = evidence 
 
 ## Sign-off note
 
-Feature 0 foundation evidence is complete for technology decisions and local validation workflow. Remaining sign-off judgment: maintainer confirms SC-001 clean-room timing expectation and accepts SC-005/SC-006 as satisfied for the current no-scaffold foundation scope (with CI wiring evidenced by workflow + local parity run).
+Feature 0 foundation evidence is complete for technology decisions and local validation workflow. Maintainer acceptance recorded (2026-12-12, Mohamed Chehimi, sole maintainer): SC-001 clean-room timing expectation accepted based on documented Docker/Compose baseline + no-runtime-service workflow; SC-005/SC-006 accepted as satisfied for current no-scaffold foundation scope (CI workflow wired; local parity/validation run passed; code format/lint/typecheck gates remain pending project scaffold per approved ADR-0002/ADR-0003 and are reported actionably).

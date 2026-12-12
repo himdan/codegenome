@@ -19,7 +19,7 @@ Registry of authoritative governance documents (GovernanceDocument entity).
 | gov-testing-strategy | Testing Strategy | conventions | docs/governance/testing-strategy.md | Maintainer group | draft | 0.1 | 2026-04-06 | constitution VIII |
 | gov-repo-structure | Repository Structure | conventions | docs/governance/repository-structure.md | Maintainer group | draft | 0.1 | 2026-04-06 | plan.md |
 | gov-decision-records | ADR & Spec Decision Rules | conventions | docs/governance/decision-records.md | Maintainer group | draft | 0.1 | 2026-04-06 | docs/adr/README.md |
-| gov-feature0-signoff | Feature 0 Sign-off Checklist | workflow | docs/governance/feature-0-signoff.md | Maintainer group | draft | 0.1 | 2026-04-06 | spec.md, tasks.md |
+| gov-feature0-signoff | Feature 0 Sign-off Checklist | workflow | docs/governance/feature-0-signoff.md | Maintainer group | approved | 1.0 | 2026-12-12 | spec.md, tasks.md |
 
 ## Rules
 
