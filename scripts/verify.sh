@@ -11,13 +11,19 @@ run_docs() {
   ./scripts/check-foundation-docs.sh
 }
 
-run_pending_scaffold() {
-  local name="$1"
-  local tooling="$2"
-  local adr="$3"
-  echo "[verify] Gate: $name"
-  echo "[verify] PENDING (no scaffold): tooling approved ($tooling; $adr), but no project manifest/config is scaffolded in this repository yet."
-  echo "[verify] Remediation: scaffold the approved project, add the pinned tool/config, then register the exact command in docs/governance/quality-gates.md and scripts/verify.sh."
+run_phpunit() {
+  echo "[verify] Gate: phpunit"
+  docker compose run --rm php vendor/bin/phpunit
+}
+
+run_phpstan() {
+  echo "[verify] Gate: phpstan"
+  docker compose run --rm php vendor/bin/phpstan analyse -c phpstan.neon
+}
+
+run_format() {
+  echo "[verify] Gate: format"
+  echo "[verify] PENDING (no formatter config): PHP-CS-Fixer/Pint not configured yet. Add config and wire command in scripts/verify.sh." >&2
   return 2
 }
 
@@ -25,21 +31,23 @@ case "$gate" in
   docs)
     run_docs
     ;;
+  test)
+    run_phpunit
+    ;;
+  lint|typecheck)
+    run_phpstan
+    ;;
   format)
-    run_pending_scaffold "format" "PHP-CS-Fixer/PHP_CodeSniffer + Prettier" "ADR-0002, ADR-0003"
-    ;;
-  lint)
-    run_pending_scaffold "lint" "PHPStan + ESLint" "ADR-0002, ADR-0003"
-    ;;
-  typecheck)
-    run_pending_scaffold "typecheck" "PHPStan + TypeScript tsc --noEmit" "ADR-0002, ADR-0003"
+    run_format
     ;;
   all)
     run_docs
-    echo "[verify] NOTE: format/lint/typecheck tooling is approved (ADR-0002/0003) but gates are pending project scaffold/config; see docs/governance/quality-gates.md."
+    run_phpstan
+    run_phpunit
+    echo "[verify] NOTE: format gate is pending formatter config (PHP-CS-Fixer/Pint)."
     ;;
   *)
-    echo "[verify] ERROR: unknown gate '$gate' (use: all|format|lint|typecheck|docs)" >&2
+    echo "[verify] ERROR: unknown gate '$gate' (use: all|format|lint|typecheck|test|docs)" >&2
     exit 1
     ;;
 esac

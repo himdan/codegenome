@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-codegenome}
+      POSTGRES_USER: ${POSTGRES_USER:-codegenome}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codegenome}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-codegenome} -d ${POSTGRES_DB:-codegenome}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    working_dir: /app
+    volumes:
+      - ./:/app
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      APP_SECRET: ${APP_SECRET:-change-me-dev-secret}
+      DATABASE_URL: ${DATABASE_URL:-pgsql://codegenome:codegenome@postgres:5432/codegenome?serverVersion=16&charset=utf8}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["php", "-S", "0.0.0.0:8000", "-t", "public"]
+
+volumes:
+  pgdata:

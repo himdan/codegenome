@@ -17,12 +17,12 @@
 
 **Purpose**: Create the minimal Symfony/PHP + PostgreSQL scaffold needed for Feature 1 (Docker-only).
 
-- [ ] T001 Create Feature 1 backend scaffold directories per plan in `src/Ingestion/Domain/Model/.gitkeep`, `src/Ingestion/Domain/Value/.gitkeep`, `src/Ingestion/Domain/Service/.gitkeep`, `src/Ingestion/Domain/Port/.gitkeep`, `src/Ingestion/Application/Command/.gitkeep`, `src/Ingestion/Application/Handler/.gitkeep`, `src/Ingestion/Application/DTO/.gitkeep`, `src/Ingestion/Infrastructure/Git/.gitkeep`, `src/Ingestion/Infrastructure/Persistence/.gitkeep`, `src/Ingestion/Infrastructure/Console/.gitkeep`, `tests/Unit/Ingestion/.gitkeep`, and `tests/Integration/Ingestion/.gitkeep`
-- [ ] T002 Initialize Symfony/PHP project manifest and dependencies (Symfony Console/Config/DependencyInjection, Doctrine DBAL/ORM, Doctrine Migrations, PHPUnit, PHPStan) in `composer.json` and `composer.lock`
-- [ ] T003 [P] Add Docker-only PHP app and PostgreSQL runtime configuration for Feature 1 in `compose.yaml`, `docker/php/Dockerfile`, and `.dockerignore`
-- [ ] T004 [P] Add Symfony bootstrap/kernel/console entry points in `bin/console`, `src/Kernel.php`, `config/services.yaml`, and `config/packages/doctrine.yaml`
-- [ ] T005 [P] Configure PHPUnit and PHPStan for the new scaffold in `phpunit.xml.dist`, `phpstan.neon`, and `tests/bootstrap.php`
-- [ ] T006 [P] Update command wrappers for Docker-only app workflow in `scripts/bootstrap.sh`, `scripts/start.sh`, `scripts/status.sh`, `scripts/test.sh`, and `scripts/verify.sh` (bootstrap/start/status manage compose services; test.sh runs PHPUnit in Docker; verify.sh runs docs check plus scaffolded PHP gates in Docker)
+- [X] T001 Create Feature 1 backend scaffold directories per plan in `src/Ingestion/Domain/Model/.gitkeep`, `src/Ingestion/Domain/Value/.gitkeep`, `src/Ingestion/Domain/Service/.gitkeep`, `src/Ingestion/Domain/Port/.gitkeep`, `src/Ingestion/Application/Command/.gitkeep`, `src/Ingestion/Application/Handler/.gitkeep`, `src/Ingestion/Application/DTO/.gitkeep`, `src/Ingestion/Infrastructure/Git/.gitkeep`, `src/Ingestion/Infrastructure/Persistence/.gitkeep`, `src/Ingestion/Infrastructure/Console/.gitkeep`, `tests/Unit/Ingestion/.gitkeep`, and `tests/Integration/Ingestion/.gitkeep`
+- [X] T002 Initialize Symfony/PHP project manifest and dependencies (Symfony Console/Config/DependencyInjection, Doctrine DBAL/ORM, Doctrine Migrations, PHPUnit, PHPStan) in `composer.json` and `composer.lock`
+- [X] T003 [P] Add Docker-only PHP app and PostgreSQL runtime configuration for Feature 1 in `compose.yaml`, `docker/php/Dockerfile`, and `.dockerignore`
+- [X] T004 [P] Add Symfony bootstrap/kernel/console entry points in `bin/console`, `src/Kernel.php`, `config/services.yaml`, and `config/packages/doctrine.yaml`
+- [X] T005 [P] Configure PHPUnit and PHPStan for the new scaffold in `phpunit.xml.dist`, `phpstan.neon`, and `tests/bootstrap.php`
+- [X] T006 [P] Update command wrappers for Docker-only app workflow in `scripts/bootstrap.sh`, `scripts/start.sh`, `scripts/status.sh`, `scripts/test.sh`, and `scripts/verify.sh` (bootstrap/start/status manage compose services; test.sh runs PHPUnit in Docker; verify.sh runs docs check plus scaffolded PHP gates in Docker)
 
 ---
 

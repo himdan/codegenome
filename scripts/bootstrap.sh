@@ -22,5 +22,15 @@ if [ ! -f .env ] && [ -f .env.example ]; then
   echo "[bootstrap] Note: .env not found. You may copy .env.example to .env for local overrides."
 fi
 
-chmod +x scripts/*.sh 2>/dev/null || true
+chmod +x scripts/*.sh bin/console 2>/dev/null || true
+
+if [ -f compose.yaml ] || [ -f docker-compose.yml ]; then
+  echo "[bootstrap] Building Docker images..."
+  docker compose build
+  echo "[bootstrap] Installing PHP dependencies in Docker..."
+  docker compose run --rm php composer install
+  echo "[bootstrap] OK. Docker environment ready."
+  exit 0
+fi
+
 echo "[bootstrap] OK. Repository ready (foundation baseline)."

@@ -1,0 +1,8 @@
+.git
+.specify
+docs
+investigations
+specs
+vendor
+var
+.env
