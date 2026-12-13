@@ -1,11 +1,3 @@
-parameters:
-  ingestion.max_commits_per_run: '%env(int:default:ingestion_default_max_commits:INGESTION_MAX_COMMITS_PER_RUN)%'
-  ingestion.max_changed_files_per_commit: '%env(int:default:ingestion_default_max_changed_files:INGESTION_MAX_CHANGED_FILES_PER_COMMIT)%'
-  ingestion.max_runtime_seconds: '%env(int:default:ingestion_default_max_runtime_seconds:INGESTION_MAX_RUNTIME_SECONDS)%'
-  ingestion_default_max_commits: 5000
-  ingestion_default_max_changed_files: 5000
-  ingestion_default_max_runtime_seconds: 300
-
 services:
   _defaults:
     autowire: true
@@ -21,3 +13,20 @@ services:
   App\Ingestion\Infrastructure\Console\:
     resource: '../src/Ingestion/Infrastructure/Console/'
     tags: ['console.command']
+
+  App\Ingestion\Domain\Port\GitHistoryPort: '@App\Ingestion\Infrastructure\Git\GitCliAdapter'
+
+  App\Ingestion\Infrastructure\Git\GitCliAdapter:
+    arguments:
+      $cacheRoot: '%kernel.project_dir%/var/git-cache'
+      $httpsToken: '%env(default::CODEGENOME_GIT_HTTPS_TOKEN)%'
+
+  App\Ingestion\Infrastructure\Persistence\RawEvidenceArtifactWriter:
+    arguments:
+      $runsDirectory: '%kernel.project_dir%/var/ingestion-runs'
+
+  App\Ingestion\Application\Handler\IngestRepositoryHandler:
+    arguments:
+      $maxCommitsPerRun: '%ingestion.max_commits_per_run%'
+      $maxChangedFilesPerCommit: '%ingestion.max_changed_files_per_commit%'
+      $maxRuntimeSeconds: '%ingestion.max_runtime_seconds%'

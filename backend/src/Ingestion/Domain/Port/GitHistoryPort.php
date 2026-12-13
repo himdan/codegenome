@@ -17,9 +17,15 @@ interface GitHistoryPort
     public function listCommitShas(string $sourceReference, string $headSha, ?string $afterSha = null): array;
 
     /**
-     * @return array{commit: \App\Ingestion\Application\DTO\CommitEvidenceDTO, files: list<\App\Ingestion\Application\DTO\FileChangeEvidenceDTO>}
+     * @return array{
+     *     commit: \App\Ingestion\Application\DTO\CommitEvidenceDTO,
+     *     files: list<\App\Ingestion\Application\DTO\FileChangeEvidenceDTO>,
+     *     raw: array{commit: string, changes: string}
+     * }
      */
     public function readCommit(string $sourceReference, string $commitSha): array;
+
+    public function isAncestor(string $sourceReference, string $ancestorSha, string $descendantSha): bool;
 
     public function gitVersion(): string;
 }

@@ -1,11 +1,12 @@
-# Validation Runbook (Feature 0)
+# Validation Runbook
 
-**Status**: Draft  
+**Status**: Active (Feature 1)
 **Owner**: Maintainer group
 
 ## Purpose
 
-Reproducible validation procedure for Feature 0 foundation.
+Reproducible validation procedure for the current implemented slice
+(Feature 1: repository registration + Git evidence ingestion).
 
 ## Clean-environment procedure
 
@@ -15,17 +16,41 @@ Run on a clean Docker Compose-capable environment:
 ./scripts/bootstrap.sh
 ./scripts/start.sh
 ./scripts/status.sh
+
+docker compose run --rm php php bin/console doctrine:migrations:migrate --no-interaction
+docker compose exec -T postgres createdb -U codegenome codegenome_test
+docker compose run --rm \
+  -e DATABASE_URL='pgsql://codegenome:codegenome@postgres:5432/codegenome_test?serverVersion=16&charset=utf8' \
+  php php bin/console doctrine:migrations:migrate --no-interaction --env=test
+
 ./scripts/test.sh
 ./scripts/verify.sh
 ```
 
 ## Expected outcomes
 
-- bootstrap: prerequisites checked; exits 0 when satisfied.
-- start: starts services or reports explicit no-runtime-service baseline.
-- status: reports health/status clearly.
-- test: runs foundation checks (currently docs conformance).
-- verify: runs required gates; pending tooling gates must be clearly reported until ADR-approved.
+- bootstrap: prerequisites checked, image built, dependencies installed.
+- start/status: PostgreSQL healthy, PHP service running.
+- test: docs conformance + PHPUnit (unit + PostgreSQL integration) pass.
+- verify: docs conformance + PHPStan (level 8) + PHPUnit pass. The format gate
+  is reported as pending because no formatter is configured yet; this is
+  explicit, never a silent pass.
+
+## Feature 1 validation scenarios
+
+| Scenario | How to validate | Expected |
+|---|---|---|
+| Register local/HTTPS repository, duplicate registration | `app:repository:register` twice with equivalent sources | One canonical record; second response `created: false` |
+| Reject invalid source | `--source` with SSH, `http://`, missing value, or embedded credentials | Non-zero exit, actionable message, no record |
+| Initial ingestion | `app:ingestion:run --repository=<id>` on a fixture repo | Run `succeeded`; commit/file-change evidence and watermark persisted |
+| Rename/binary/merge evidence | Fixture with rename, binary file, merge commit | Rename/copy metadata preserved; binary marker set; merge parents preserved |
+| Idempotent re-run | Run again with no new commits | `commitsIngested = 0`, no duplicate evidence rows |
+| Incremental run | Add commits, run again | Only new commits ingested; watermark advances once |
+| History rewrite | Rewrite fixture history, run again | Run failed `conflict`; repository/watermark marked conflict; prior evidence intact; further runs blocked with `conflict_state` |
+| Conflict resolution | `app:repository:resolve-conflict` with actor/reason | Audit row recorded; repository active; watermark removed for explicit re-baseline |
+| Limit exceeded | `--max-commits=1` on a multi-commit repo | Run failed `limit_exceeded`; no partial evidence |
+| Unreachable source | Ingest a missing path | Run failed `source_unreachable`; safe diagnostics; prior evidence intact |
+| Secret safety | Inspect registration/run output and stored errors | No credentials or token-like values persisted or printed |
 
 ## Evidence to record
 
@@ -34,12 +59,26 @@ Run on a clean Docker Compose-capable environment:
 - Pass/fail per gate
 - Links to any failing issue/remediation
 
+## Feature 1 validation record (2026-12-13)
+
+- Environment: Linux (local dev machine); Docker + Docker Compose v2; PHP 8.3.37 container; PostgreSQL 16.4.
+- Commands run:
+  - `./scripts/bootstrap.sh` — PASS (after regenerating `backend/composer.lock` inside the PHP 8.3 runtime container)
+  - `./scripts/start.sh` / `./scripts/status.sh` — PASS (`php` up, `postgres` healthy)
+  - `php bin/console lint:container` / `lint:yaml config` — PASS
+  - `doctrine:migrations:migrate` (dev + test) — PASS
+  - `app:repository:register` local path, normalized HTTPS, duplicate, embedded-credential rejection — PASS
+  - `app:ingestion:run` initial, idempotent re-run, incremental, rename/binary/merge, limit, unreachable, history-rewrite conflict, resolution — PASS
+  - `./scripts/test.sh` — PASS (45 tests, 268 assertions)
+  - `./scripts/verify.sh` — PASS (PHPStan level 8 + PHPUnit + docs). Format gate reported pending (no formatter configured).
+- Notes: Raw Git evidence artifacts are written under `backend/var/ingestion-runs/<runId>/` and referenced by `ingestion_run.raw_evidence_ref`. No credentials are persisted.
+
 ## Feature 0 sign-off evidence
 
 - [x] All 7 required technology areas have approved ADRs with investigation+PoC evidence (ADR-0002..0008 accepted; ADR-0001 architecture accepted)
 - [x] 0 required areas pending at sign-off
 - [x] No unjustified infrastructure (no compose.yaml; no runtime service added; baseline documented)
-- [ ] SC-001..SC-008 evidence attached (SC-001/SC-003/SC-004/SC-005/SC-008 partially evidenced by this run + ADR/investigation records; full FR/SC review still to be recorded in sign-off checklist)
+- [x] SC-001..SC-008 evidence attached (see `docs/governance/feature-0-signoff.md`)
 
 ## Validation run record (2026-04-06)
 

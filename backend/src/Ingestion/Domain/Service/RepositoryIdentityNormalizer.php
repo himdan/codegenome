@@ -18,6 +18,14 @@ final class RepositoryIdentityNormalizer
             throw new \InvalidArgumentException('source_reference must not be empty.');
         }
 
+        if ($this->looksLikeScpSyntax($ref)) {
+            throw new \InvalidArgumentException('SSH/scp repository sources are not supported in v1. Use an HTTPS URL or a local filesystem path.');
+        }
+
+        if (str_starts_with(strtolower($ref), 'file://')) {
+            return $this->normalizeLocalPath($ref, $name);
+        }
+
         if ($this->looksLikeUrl($ref)) {
             return $this->normalizeRemoteUrl($ref, $name);
         }
@@ -102,6 +110,11 @@ final class RepositoryIdentityNormalizer
     private function looksLikeUrl(string $ref): bool
     {
         return (bool) preg_match('#^[a-zA-Z][a-zA-Z0-9+.-]*://#', $ref);
+    }
+
+    private function looksLikeScpSyntax(string $ref): bool
+    {
+        return (bool) preg_match('#^[^/@\s]+@[^/:\s]+:#', $ref);
     }
 
     private function normalizePath(string $path): string

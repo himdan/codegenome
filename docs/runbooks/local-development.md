@@ -1,37 +1,161 @@
-# Local Development Runbook (Foundation)
+# Local Development Runbook
 
-**Status**: Draft (scaffold)  
+**Status**: Active (Feature 1)
 **Owner**: Maintainer group
 
-## Baseline local components (T033 decision)
+## Repository layout
 
-**Decision (Feature 0 default):** No runtime service is required for Feature 0.
+| Path | Purpose |
+|---|---|
+| `backend/` | Symfony/PHP backend (modular monolith; Feature 1 ingestion module) |
+| `frontend/` | Reserved for the future Angular frontend (not scaffolded yet) |
+| `compose.yaml` | Docker Compose baseline: `php` app container + PostgreSQL 16 |
+| `scripts/` | Canonical workflow entry points |
+| `specs/` | Spec Kit feature specifications, plans, tasks, contracts |
+| `docs/` | ADRs, investigations, governance, runbooks |
+| `investigations/` | Technology investigations and PoC evidence |
 
-- Rationale: Feature 0 delivers governance, architecture, ADR/investigation, and workflow artifacts only (FR-001/FR-002). Adding a database/service/runtime would be unjustified infrastructure (FR-004).
-- Implication: No `compose.yaml` is required at this stage.
-- Revisit trigger: A future approved ADR/investigation justifies a runtime component (e.g., database) for an implemented feature; then add `compose.yaml` and update this runbook.
+Host PHP/Composer/PostgreSQL clients are not required. All application,
+database, and test commands run in Docker through the project scripts
+(ADR-0008).
 
-## Health/status command expectations (no-runtime-service path)
+## Standard workflow
 
-- `scripts/start.sh` MUST exit 0 and report that no runtime service is required for Feature 0.
-- `scripts/stop.sh` MUST exit 0 and report no runtime service to stop.
-- `scripts/status.sh` MUST exit 0 and report `status: no-runtime-service (baseline)` with clear actionable output.
-- When a justified runtime service is later added, commands must manage real service health and return non-zero on failure.
-
-## Standard workflow (entry points)
-
-| Workflow | Entrypoint | Expected outcome |
+| Workflow | Entry point | What it does |
 |---|---|---|
-| bootstrap | `scripts/bootstrap.sh` | Prereqs checked; repo ready |
-| start | `scripts/start.sh` | Baseline components started or explicit no-runtime-service message |
-| stop | `scripts/stop.sh` | Baseline components stopped or explicit no-runtime-service message |
-| status | `scripts/status.sh` | Clear health/status output |
-| test | `scripts/test.sh` | Foundation tests/checks pass (or actionable failure) |
-| verify | `scripts/verify.sh` | Required quality gates pass (or actionable failure) |
+| bootstrap | `./scripts/bootstrap.sh` | Validates prerequisites, creates `.env` if missing, builds/starts PostgreSQL, installs Composer dependencies from `backend/composer.lock` in Docker |
+| start | `./scripts/start.sh` | Starts `postgres` + `php` services |
+| stop | `./scripts/stop.sh` | Stops the Compose services |
+| status | `./scripts/status.sh` | Prints Compose service status |
+| test | `./scripts/test.sh` | Runs docs/ADR conformance + PHPUnit in Docker |
+| verify | `./scripts/verify.sh` | Runs docs gate + PHPStan + PHPUnit; format gate is reported as pending |
 
-## Troubleshooting (foundation baseline)
+## Database setup
 
-- If `docker` is missing: install Docker Engine/Desktop and retry.
-- If `docker compose` is missing: install Compose v2 plugin and retry.
-- If a script is not executable: run `chmod +x scripts/*.sh`.
-- If a future `compose.yaml` exists but fails: run `docker compose ps` and `docker compose logs` (to be documented when service is introduced).
+The `php` container talks to PostgreSQL through the Compose network:
+
+- Default development database: `codegenome`
+- Test database used by PHPUnit: `codegenome_test` (set in `backend/phpunit.xml.dist`)
+
+Apply migrations to the development database:
+
+```bash
+docker compose run --rm php php bin/console doctrine:migrations:migrate --no-interaction
+```
+
+Create and migrate the test database once per fresh volume:
+
+```bash
+docker compose exec -T postgres createdb -U codegenome codegenome_test
+docker compose run --rm \
+  -e DATABASE_URL='pgsql://codegenome:codegenome@postgres:5432/codegenome_test?serverVersion=16&charset=utf8' \
+  php php bin/console doctrine:migrations:migrate --no-interaction --env=test
+```
+
+## Feature 1 console commands
+
+All commands print JSON and return a non-zero exit code on failure.
+
+### Register a repository
+
+```bash
+docker compose run --rm php php bin/console app:repository:register \
+  --source=/absolute/path/to/repository \
+  --name="Example Repository"
+```
+
+```bash
+docker compose run --rm php php bin/console app:repository:register \
+  --source=https://github.com/org/repo.git
+```
+
+- Supported sources: local filesystem path and HTTPS URL.
+- SSH/scp syntax, `http://`, and URLs with embedded credentials are rejected.
+- Equivalent HTTPS forms normalize to one canonical identity; re-registration returns the existing record with `"created": false`.
+- A local path can be linked to an existing canonical repository with
+  `--alias-of=<repositoryId>`.
+
+### Run ingestion
+
+```bash
+docker compose run --rm php php bin/console app:ingestion:run \
+  --repository=<repositoryId-or-canonical-identity> \
+  --actor=maintainer@example.com
+```
+
+The run is synchronous in v1 but always creates an `IngestionRun` record with
+queued → running → succeeded/failed transitions. Scope is the default
+branch head only.
+
+Optional limit overrides (must be positive): `--max-commits`,
+`--max-runtime-seconds`.
+
+### Inspect status
+
+```bash
+docker compose run --rm php php bin/console app:ingestion:status --repository=<id>
+docker compose run --rm php php bin/console app:ingestion:status --run=<runId>
+docker compose run --rm php php bin/console app:repository:status --repository=<id>
+```
+
+Status output includes the last run, last successful run, watermark, and a safe
+last-error summary. Error messages are sanitized; credentials are never
+persisted or printed.
+
+## Safe ingestion limits (FR-026)
+
+| Setting | Env var | Default |
+|---|---|---|
+| Max commits per run | `INGESTION_MAX_COMMITS_PER_RUN` | 5000 |
+| Max changed files per commit | `INGESTION_MAX_CHANGED_FILES_PER_COMMIT` | 5000 |
+| Max run time (seconds) | `INGESTION_MAX_RUNTIME_SECONDS` | 300 |
+
+Limits are enforced before any evidence is committed. A limit breach fails the
+run with `limit_exceeded`, keeps prior evidence intact, and commits no partial
+commit/file-change rows. Resumable/chunked ingestion is deferred.
+
+## HTTPS credentials
+
+Remote credentials are supplied only at runtime:
+
+- Set `CODEGENOME_GIT_HTTPS_TOKEN` in the environment (or `.env`, which is ignored).
+- The adapter passes the token to `git clone`/`git fetch` as an
+  `http.extraHeader` and never writes it to the database, logs, or evidence.
+- Never embed credentials in a registered repository URL; registration rejects them.
+
+## History-rewrite conflicts (FR-021, AC-006)
+
+If the watermark commit is no longer an ancestor of the default-branch head:
+
+1. The run fails with category `conflict` and `conflictDetected: true`.
+2. The repository is marked `conflict`; further ingestion is blocked with
+   `conflict_state` until an operator acts.
+3. Prior evidence is preserved unchanged.
+
+An operator must record an explicit resolution:
+
+```bash
+docker compose run --rm php php bin/console app:repository:resolve-conflict \
+  --repository=<id> \
+  --actor=maintainer@example.com \
+  --reason="Force-push reviewed; re-baseline approved." \
+  --note="Optional sanitized context"
+```
+
+Resolution is auditable (`ingestion_conflict_resolution` stores actor, reason,
+note, previous watermark SHA, run context, timestamp). It clears the repository
+conflict state and removes the stale watermark so the next run performs an
+explicitly approved re-baseline scan. Existing evidence is never deleted, and
+re-ingested commits are skipped idempotently. There is no automatic history
+reconciliation.
+
+## Troubleshooting
+
+- `docker: command not found` / compose missing: install Docker Engine or
+  Docker Desktop with the Compose v2 plugin.
+- `Unable to read the "/app/.env" environment file`: `backend/.env` must exist;
+  it is committed with non-secret defaults.
+- Composer platform errors after changing the PHP base image: regenerate the
+  lock inside the runtime container (see ADR-0003) and re-run bootstrap.
+- Database connection errors: run `./scripts/start.sh` and confirm
+  `./scripts/status.sh` shows PostgreSQL healthy.

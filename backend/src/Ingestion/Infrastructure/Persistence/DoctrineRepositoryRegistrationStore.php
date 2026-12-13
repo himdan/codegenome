@@ -93,6 +93,10 @@ final class DoctrineRepositoryRegistrationStore
             'SELECT * FROM ingestion_run WHERE repository_id = :id ORDER BY created_at DESC LIMIT 1',
             ['id' => $repositoryId]
         );
+        $lastSuccessfulRun = $this->connection->fetchAssociative(
+            "SELECT * FROM ingestion_run WHERE repository_id = :id AND status = 'succeeded' ORDER BY finished_at DESC LIMIT 1",
+            ['id' => $repositoryId]
+        );
         $watermark = $this->connection->fetchAssociative(
             'SELECT * FROM ingestion_watermark WHERE repository_id = :id AND scope_ref = :scope ORDER BY updated_at DESC LIMIT 1',
             ['id' => $repositoryId, 'scope' => $repo['default_scope_ref']]
@@ -101,7 +105,11 @@ final class DoctrineRepositoryRegistrationStore
         return [
             'repository' => $repo,
             'last_run' => $run ?: null,
+            'last_successful_run' => $lastSuccessfulRun ?: null,
             'watermark' => $watermark ?: null,
+            'last_error_summary' => $run !== false && ($run['error_category'] ?? null) !== null
+                ? ['category' => $run['error_category'], 'message' => $run['safe_error_message']]
+                : null,
         ];
     }
 
@@ -119,5 +127,47 @@ final class DoctrineRepositoryRegistrationStore
             'status' => 'active',
             'updated_at' => $now->format(DATE_ATOM),
         ], ['id' => $repositoryId]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function recordConflictResolution(
+        string $repositoryId,
+        ?string $runId,
+        string $actor,
+        string $reason,
+        ?string $note,
+        ?string $previousWatermarkSha,
+        \DateTimeImmutable $now,
+    ): array {
+        $id = (new Ulid())->toBase32();
+        $this->connection->insert('ingestion_conflict_resolution', [
+            'id' => $id,
+            'repository_id' => $repositoryId,
+            'ingestion_run_id' => $runId,
+            'actor' => $actor,
+            'reason' => $reason,
+            'note' => $note,
+            'previous_watermark_sha' => $previousWatermarkSha,
+            'resolved_at' => $now->format(DATE_ATOM),
+        ]);
+
+        $row = $this->connection->fetchAssociative('SELECT * FROM ingestion_conflict_resolution WHERE id = :id', ['id' => $id]);
+
+        return $row === false ? throw new \RuntimeException('Conflict resolution recording failed.') : $row;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findLatestConflictResolution(string $repositoryId): ?array
+    {
+        $row = $this->connection->fetchAssociative(
+            'SELECT * FROM ingestion_conflict_resolution WHERE repository_id = :id ORDER BY resolved_at DESC LIMIT 1',
+            ['id' => $repositoryId]
+        );
+
+        return $row === false ? null : $row;
     }
 }

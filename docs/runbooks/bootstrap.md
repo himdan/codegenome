@@ -1,6 +1,6 @@
 # Bootstrap Runbook
 
-**Status**: Draft  
+**Status**: Active (Feature 1)
 **Owner**: Maintainer group
 
 ## Prerequisites
@@ -10,10 +10,12 @@
 - Docker Compose v2 (`docker compose`)
 - Bash
 
-## Clean setup (Docker Compose-capable environment)
+No host PHP, Composer, or PostgreSQL client is required (ADR-0008).
+
+## Clean setup
 
 1. Clone the repository.
-2. Copy env template if needed:
+2. Copy the env template if needed:
    ```bash
    cp .env.example .env
    ```
@@ -21,7 +23,9 @@
    ```bash
    ./scripts/bootstrap.sh
    ```
-4. Start baseline components:
+   This validates prerequisites, builds the PHP image, starts PostgreSQL, and
+   installs Composer dependencies from `backend/composer.lock` inside Docker.
+4. Start services:
    ```bash
    ./scripts/start.sh
    ```
@@ -29,7 +33,11 @@
    ```bash
    ./scripts/status.sh
    ```
-6. Run tests and quality checks:
+6. Apply database migrations:
+   ```bash
+   docker compose run --rm php php bin/console doctrine:migrations:migrate --no-interaction
+   ```
+7. Run tests and quality checks:
    ```bash
    ./scripts/test.sh
    ./scripts/verify.sh
@@ -38,8 +46,11 @@
 ## Expected outcome
 
 - Prerequisites validated with actionable errors if missing.
-- No undocumented manual steps.
-- Baseline start/stop/status commands execute successfully. For Feature 0 default (no runtime service), they return explicit no-runtime-service status.
+- `postgres` service healthy and `php` service available.
+- Composer dependencies installed from the committed lock file without
+  platform-requirement errors.
+- Tests and quality gates run in Docker through `scripts/`.
+- No undocumented manual host steps.
 
 ## Failure modes & remediation
 
@@ -48,4 +59,7 @@
 | `docker: command not found` | Docker not installed | Install Docker; re-run bootstrap |
 | `docker compose` fails | Compose v2 missing | Install Docker Compose v2 plugin |
 | permission denied running script | not executable / shell policy | `chmod +x scripts/*.sh` or run via `bash scripts/bootstrap.sh` |
-| start fails with compose error | compose.yaml required but missing/invalid | follow `docs/runbooks/local-development.md` baseline decision; add justified compose.yaml only when needed |
+| Composer requires a newer PHP than the image | lock file generated on a different platform | regenerate `backend/composer.lock` inside the runtime container (ADR-0003), then re-run bootstrap |
+| `Unable to read the "/app/.env" environment file` | `backend/.env` missing | restore the committed non-secret defaults in `backend/.env` |
+| PostgreSQL unhealthy | port conflict or stale volume | inspect `docker compose logs postgres`; adjust `POSTGRES_PORT` or reset the dev volume |
+| tests fail to connect to `codegenome_test` | test database not created/migrated | follow the test-database steps in `docs/runbooks/local-development.md` |

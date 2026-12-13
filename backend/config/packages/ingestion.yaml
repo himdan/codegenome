@@ -1,0 +1,13 @@
+# Feature 1 ingestion safety limits (FR-026).
+#
+# Limits are configurable per environment and enforced before any evidence is
+# committed. Exceeding a limit fails the ingestion run with the
+# `limit_exceeded` category and leaves prior evidence untouched.
+parameters:
+  ingestion_default_max_commits: 5000
+  ingestion_default_max_changed_files: 5000
+  ingestion_default_max_runtime_seconds: 300
+
+  ingestion.max_commits_per_run: '%env(int:default:ingestion_default_max_commits:INGESTION_MAX_COMMITS_PER_RUN)%'
+  ingestion.max_changed_files_per_commit: '%env(int:default:ingestion_default_max_changed_files:INGESTION_MAX_CHANGED_FILES_PER_COMMIT)%'
+  ingestion.max_runtime_seconds: '%env(int:default:ingestion_default_max_runtime_seconds:INGESTION_MAX_RUNTIME_SECONDS)%'

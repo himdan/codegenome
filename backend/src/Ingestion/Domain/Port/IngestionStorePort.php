@@ -37,11 +37,14 @@ interface IngestionStorePort
 
     public function markRunSucceeded(string $runId, int $commitsDiscovered, int $commitsIngested, int $commitsSkipped, int $filesDiscovered, int $filesIngested, ?string $resolvedHeadSha, \DateTimeImmutable $now): void;
 
+    public function setRawEvidenceRef(string $runId, string $rawEvidenceRef): void;
+
     /**
      * @param list<CommitEvidenceDTO> $commits
      * @param list<FileChangeEvidenceDTO> $fileChanges
+     * @return array{ingested:int, skipped:int, files_ingested:int}
      */
-    public function persistEvidence(string $repositoryId, string $runId, array $commits, array $fileChanges): void;
+    public function persistEvidence(string $repositoryId, string $runId, array $commits, array $fileChanges): array;
 
     /**
      * @return array<string, mixed>|null

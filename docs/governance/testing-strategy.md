@@ -1,11 +1,13 @@
-# Testing Strategy (Foundation)
+# Testing Strategy
 
-**Status**: Draft  
+**Status**: Active
 **Owner**: Maintainer group
 
 ## Scope
 
-Foundation phase (Feature 0): documentation, decision records, scripts, and CI workflow. No business metric logic is implemented.
+Feature 0 governance plus the Feature 1 backend slice: repository registration
+and Git evidence ingestion (`backend/src/Ingestion`). Business metric logic
+(LOC/AST/lineage/ownership/KPI/reporting) is out of scope.
 
 ## Test levels / checks
 
@@ -13,17 +15,23 @@ Foundation phase (Feature 0): documentation, decision records, scripts, and CI w
 |---|---|---|---|---|
 | Docs/ADR conformance check | Validate required files/fields/links | Yes | Yes | docs/, investigations/, specs/ |
 | Script smoke checks | Verify command entry points execute and return actionable output | Yes | Yes | scripts/ |
-| Unit tests | Future domain logic (pure rules) | When code exists | Yes | src/domain/* (future) |
-| Integration tests | Future boundary flows | When code exists | Yes | ingestion/analysis/lineage etc. |
-| Regression tests | Every confirmed defect in metric logic | When applicable | Yes | affected area |
+| Backend unit tests | Pure domain/parsing rules (normalization, redaction, Git output parsing, conflict policy) | Yes | Yes | `backend/tests/Unit` |
+| Backend integration tests | PostgreSQL-backed command flows (registration, ingestion, incremental runs, failures, conflict resolution) | Yes | Yes | `backend/tests/Integration` |
+| Regression tests | Every confirmed defect fix | Yes | Yes | affected area |
 
 ## Conventions
 
-- Tests/checks are runnable locally and in CI via same command wrappers.
-- Approved tooling (ADR-0002/0003): backend PHPUnit + PHPStan; frontend Angular test runner (Karma/Jasmine via Angular CLI) + TypeScript `tsc --noEmit` + ESLint + Prettier. Exact commands are registered when the corresponding project scaffold/config is added.
+- Tests run in Docker through `scripts/test.sh` and `scripts/verify.sh`; host
+  PHP/Composer is not required.
+- Backend tooling (ADR-0003): PHPUnit 11 + PHPStan level 8.
+- Integration tests use a real PostgreSQL database (`codegenome_test`) and
+  truncate ingestion tables between tests; Git fixtures are disposable local
+  repositories created by `FixtureGitRepositoryFactory`.
+- `phpunit.xml.dist` sets `failOnEmptyTestSuite="true"` so the test gate cannot
+  silently pass with no tests.
 - Required gates must emit actionable failure messages.
 
 ## Ownership
 
 - Maintainer group owns policy.
-- Feature owners add/update tests/checks for changed behavior.
+- Feature owners add/update tests for changed behavior.

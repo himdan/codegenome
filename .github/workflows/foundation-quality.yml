@@ -12,16 +12,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Bootstrap
+      - name: Bootstrap (Docker)
         run: ./scripts/bootstrap.sh
 
       - name: Status
         run: ./scripts/status.sh
 
+      - name: Create and migrate test database
+        run: |
+          docker compose exec -T postgres createdb -U codegenome codegenome_test || true
+          docker compose run --rm \
+            -e DATABASE_URL='pgsql://codegenome:codegenome@postgres:5432/codegenome_test?serverVersion=16&charset=utf8' \
+            php php bin/console doctrine:migrations:migrate --no-interaction --env=test
+
       - name: Test
         run: ./scripts/test.sh
 
-      - name: Verify (docs gate)
+      - name: Verify
         run: ./scripts/verify.sh
 
       - name: Docs/ADR conformance
