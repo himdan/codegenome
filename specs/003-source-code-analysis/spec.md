@@ -8,6 +8,16 @@
 
 **Input**: User description: "Define Feature 2: Source Code Analysis. Using the already-ingested Git evidence, detect languages, measure lines of code, parse source into structural entities (classes, functions, methods) with structural complexity, detect generated code and formatting-only changes, and report analysis failures safely. No lineage matching, ownership attribution, contribution classification, KPI computation, or reporting. Must remain reproducible, evidence-based, and incrementally updatable."
 
+## Clarifications
+
+### Session 2026-12-13
+
+- Q: When analyzing a commit, should the system analyze every file in that commit's snapshot, or only the files changed by that commit? → A: Changed files only; unchanged files reuse their most recent successful per-file analysis evidence until their content changes.
+- Q: How should a line that contains both code and a comment be counted in LOC evidence? → A: One category per physical line with code winning: any code token makes it a code line, comment-only lines are comments, whitespace-only lines are blank.
+- Q: Which languages must the first implementation support for classification, LOC, and structural entity extraction? → A: PHP, Python, JavaScript, and TypeScript; every other language is explicitly unknown.
+- Q: Should generated or vendored files be excluded from the default authored-code LOC totals, or included and only labeled? → A: Excluded from authored totals by default, with raw and authored totals both exposed.
+- Q: After parser or grammar versions change, what should happen to previously produced analysis evidence when an operator approves re-analysis? → A: Prior evidence stays immutable and queryable; the approved re-analysis creates a new versioned set, and reads use the latest complete set.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Measure Language and Size Evidence (Priority: P1)
@@ -104,21 +114,21 @@ As a maintainer, I can re-run analysis without duplicating work, and when analys
 
 **Analysis runs and traceability**
 
-- **FR-001**: System MUST analyze code content for a registered, ingested repository at a specific commit, defaulting to the latest successfully ingested default-branch head.
+- **FR-001**: System MUST analyze code content for a registered, ingested repository at a specific commit, defaulting to the latest successfully ingested default-branch head. Per-commit analysis MUST cover the files changed by that commit and MUST reuse the most recent successful per-file analysis for unchanged files, preserving file-version identity.
 - **FR-002**: System MUST create an analysis-run record capturing repository, commit, requested/analyzed scope, status, configuration snapshot, parser/grammar versions, timestamps, and counts.
 - **FR-003**: System MUST link every measurement and assessment to its repository, commit, file version, and analysis run.
 - **FR-004**: System MUST produce reproducible results: the same commit content, configuration, and parser versions MUST yield identical canonical measurements.
 - **FR-005**: System MUST support partial analysis, recording per-file failures while completing unaffected files, and MUST mark the run partial rather than successful when any requested file could not be analyzed.
-- **FR-006**: System MUST require explicit re-analysis when parser/grammar versions or analysis configuration change, and MUST NOT silently mix measurements produced under different versions.
+- **FR-006**: System MUST require explicit re-analysis when parser/grammar versions or analysis configuration change, and MUST NOT silently mix measurements produced under different versions. An approved re-analysis MUST preserve prior evidence immutably, create a new versioned analysis set, and make reads use the latest complete set for the repository.
 - **FR-007**: System MUST block analysis for a repository in an unresolved ingestion conflict state.
 
 **Language, LOC, and content classification**
 
 - **FR-008**: System MUST classify each file's language using a declared language registry and MUST record an explicit unknown/unsupported result when no supported language matches.
-- **FR-009**: System MUST measure text-file size evidence: total lines, blank lines, comment lines, and code lines, per file and per analyzed commit.
+- **FR-009**: System MUST measure text-file size evidence: total lines, blank lines, comment lines, and code lines, per file and per analyzed commit. Each physical line MUST fall into exactly one category — code when it contains any code token, otherwise comment when it contains comment content, otherwise blank — and the total MUST equal code + comment + blank.
 - **FR-010**: System MUST record whether each measurement is exact or approximate and the basis used.
 - **FR-011**: System MUST mark binary, non-text, undecodable, or non-analyzable files explicitly with a reason and MUST NOT record zero-valued measurements for them.
-- **FR-012**: System MUST detect generated or vendored code candidates using configurable markers and path conventions, record them with an inferred evidence type, and preserve their raw measurements separately from authored-code measurements.
+- **FR-012**: System MUST detect generated or vendored code candidates using configurable markers and path conventions, record them with an inferred evidence type, and preserve their raw measurements separately from authored-code measurements. Default authored-code totals MUST exclude generated/vendored files, and both raw and authored totals MUST be exposed.
 - **FR-013**: System MUST detect formatting-only file changes by comparing structural content before and after the change, recording the comparison basis and evidence type.
 - **FR-014**: System MUST record an unknown/insufficient-evidence assessment when formatting-only status cannot be determined, rather than guessing.
 
@@ -166,17 +176,19 @@ As a maintainer, I can re-run analysis without duplicating work, and when analys
 - **SC-003**: Re-analyzing the same commit, configuration, and parser versions produces identical canonical evidence (identical fingerprint) in 100% of repeated runs.
 - **SC-004**: Structural entity extraction identifies 100% of expected entities with correct kind, qualified name, and parent relationship on the curated fixture set.
 - **SC-005**: Formatting-only detection correctly labels 100% of curated formatting-only and semantic-change fixtures, with no guessed labels when evidence is insufficient.
-- **SC-006**: Generated/vendored detection labels 100% of curated generated fixtures while preserving their raw measurements.
+- **SC-006**: Generated/vendored detection labels 100% of curated generated fixtures while preserving their raw measurements, and default authored-code totals exclude those files in 100% of runs.
 - **SC-007**: An analysis run with at least one unparseable or unsupported file completes the remaining files, reports the failures, and marks the run partial in 100% of such cases.
 - **SC-008**: A re-run with no new commits creates zero new measurements; a run after N new commits analyzes only those N commits and advances the analysis watermark once.
 - **SC-009**: Exceeding any configured limit fails the run safely with an actionable category, commits no partial measurements, and preserves prior evidence in 100% of tested cases.
 - **SC-010**: An operator can trace any reported measurement back to repository, commit, file version, analysis run, configuration, and parser versions in a single status/inspection query without host tooling.
 - **SC-011**: Analysis of a representative 1,000-file, mixed-language fixture completes within the documented default runtime budget or fails safely at the configured limit.
+- **SC-012**: After an approved parser-version change re-analysis, 100% of prior evidence remains queryable and reads return only the latest complete versioned set, with no mixed-version results.
 
 ## Assumptions
 
-- Initial supported languages are PHP, Python, and JavaScript/TypeScript, matching the languages validated for the approved parsing strategy; additional languages are additive through the language registry.
+- Initial supported languages are PHP, Python, JavaScript, and TypeScript (confirmed by clarification), matching the languages validated for the approved parsing strategy; additional languages are additive through the language registry.
 - Analysis operates on file content materialized from the repository at the analyzed commit, not on a developer working tree or on diff text alone.
+- Per-commit analysis is change-scoped: files unchanged since their last successful analysis reuse that evidence until their content changes, so run cost stays proportional to actual activity.
 - v1 analysis executes synchronously but keeps run records async-compatible, consistent with the ingestion baseline and the approved background-processing strategy.
 - Structural complexity v1 is a configurable, named measure based on branch points and nesting depth; a specific complexity formula is finalized during planning and recorded per run.
 - Generated/vendored detection defaults to well-known markers and path conventions, is configurable, and reports inferred evidence rather than certainty.
