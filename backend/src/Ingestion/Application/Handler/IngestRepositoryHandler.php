@@ -10,7 +10,6 @@ use App\Ingestion\Application\DTO\FileChangeEvidenceDTO;
 use App\Ingestion\Application\DTO\IngestRepositoryResult;
 use App\Ingestion\Application\DTO\SafeIngestionError;
 use App\Ingestion\Domain\Exception\GitCommandFailed;
-use App\Ingestion\Domain\Exception\IngestionLimitExceeded;
 use App\Ingestion\Domain\Exception\RepositoryConflictState;
 use App\Ingestion\Domain\Model\IngestionRun;
 use App\Ingestion\Domain\Port\GitHistoryPort;

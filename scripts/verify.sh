@@ -23,8 +23,7 @@ run_phpstan() {
 
 run_format() {
   echo "[verify] Gate: format"
-  echo "[verify] PENDING (no formatter config): PHP-CS-Fixer/Pint not configured yet. Add config and wire command in scripts/verify.sh." >&2
-  return 2
+  docker compose run --rm php vendor/bin/php-cs-fixer fix --dry-run --diff --using-cache=no
 }
 
 case "$gate" in
@@ -43,9 +42,9 @@ case "$gate" in
   all)
     run_docs
     if [ -f backend/composer.json ]; then
+      run_format
       run_phpstan
       run_phpunit
-      echo "[verify] NOTE: format gate is pending formatter config (PHP-CS-Fixer/Pint)."
     else
       echo "[verify] No backend scaffold detected."
     fi

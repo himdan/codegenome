@@ -153,8 +153,8 @@ ingestion) end-to-end.
 ## Validation record (2026-12-13)
 
 - `./scripts/test.sh`: PASS (45 tests, 268 assertions)
-- `./scripts/verify.sh`: PASS (docs + PHPStan level 8 + PHPUnit; format gate
-  explicitly pending formatter config)
+- `./scripts/verify.sh`: PASS (docs + PHP-CS-Fixer format check + PHPStan
+  level 8 + PHPUnit)
 - All scenarios above exercised locally against Docker PostgreSQL 16 and PHP
   8.3.37 containers.
 - Scope guard confirmed: no LOC/AST/lineage/ownership/KPI/reporting behavior was

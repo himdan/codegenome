@@ -28,7 +28,7 @@ database, and test commands run in Docker through the project scripts
 | stop | `./scripts/stop.sh` | Stops the Compose services |
 | status | `./scripts/status.sh` | Prints Compose service status |
 | test | `./scripts/test.sh` | Runs docs/ADR conformance + PHPUnit in Docker |
-| verify | `./scripts/verify.sh` | Runs docs gate + PHPStan + PHPUnit; format gate is reported as pending |
+| verify | `./scripts/verify.sh` | Runs docs gate + PHP-CS-Fixer format check + PHPStan + PHPUnit |
 
 ## Database setup
 
@@ -101,6 +101,23 @@ docker compose run --rm php php bin/console app:repository:status --repository=<
 Status output includes the last run, last successful run, watermark, and a safe
 last-error summary. Error messages are sanitized; credentials are never
 persisted or printed.
+
+## Code formatting
+
+Backend PHP is formatted with PHP-CS-Fixer (`@PSR12` + `declare_strict_types`).
+The configuration lives in `backend/.php-cs-fixer.dist.php` and scans
+`backend/src`, `backend/tests`, and `backend/migrations`.
+
+```bash
+# Check only (the same command used by the verify format gate)
+docker compose run --rm php vendor/bin/php-cs-fixer fix --dry-run --diff
+
+# Apply fixes
+docker compose run --rm php composer cs:fix
+```
+
+The format gate is blocking: `./scripts/verify.sh` fails and prints the diff for
+any file that is not formatted.
 
 ## Safe ingestion limits (FR-026)
 

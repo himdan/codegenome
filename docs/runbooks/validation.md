@@ -32,9 +32,10 @@ docker compose run --rm \
 - bootstrap: prerequisites checked, image built, dependencies installed.
 - start/status: PostgreSQL healthy, PHP service running.
 - test: docs conformance + PHPUnit (unit + PostgreSQL integration) pass.
-- verify: docs conformance + PHPStan (level 8) + PHPUnit pass. The format gate
-  is reported as pending because no formatter is configured yet; this is
-  explicit, never a silent pass.
+- verify: docs conformance + PHP-CS-Fixer format check + PHPStan (level 8) +
+  PHPUnit pass. The format gate runs `vendor/bin/php-cs-fixer fix --dry-run`
+  and fails with a diff when any file is not formatted, so style regressions
+  are blocked rather than silently accepted.
 
 ## Feature 1 validation scenarios
 
@@ -70,7 +71,7 @@ docker compose run --rm \
   - `app:repository:register` local path, normalized HTTPS, duplicate, embedded-credential rejection — PASS
   - `app:ingestion:run` initial, idempotent re-run, incremental, rename/binary/merge, limit, unreachable, history-rewrite conflict, resolution — PASS
   - `./scripts/test.sh` — PASS (45 tests, 268 assertions)
-  - `./scripts/verify.sh` — PASS (PHPStan level 8 + PHPUnit + docs). Format gate reported pending (no formatter configured).
+  - `./scripts/verify.sh` — PASS (PHP-CS-Fixer format check + PHPStan level 8 + PHPUnit + docs).
 - Notes: Raw Git evidence artifacts are written under `backend/var/ingestion-runs/<runId>/` and referenced by `ingestion_run.raw_evidence_ref`. No credentials are persisted.
 
 ## Feature 0 sign-off evidence

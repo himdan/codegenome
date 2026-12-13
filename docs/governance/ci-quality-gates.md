@@ -16,7 +16,7 @@
 
 | Gate | Command | Tooling / ADR | Evidence output |
 |---|---|---|---|
-| format | `scripts/verify.sh --gate format` | PHP-CS-Fixer/PHP_CodeSniffer (ADR-0003); config pending | Explicit pending message until formatter config lands |
+| format | `scripts/verify.sh --gate format` | PHP-CS-Fixer in Docker (`@PSR12` + `declare_strict_types`, ADR-0003) | CI log with dry-run diff for any violation |
 | lint | `scripts/verify.sh --gate lint` | PHPStan in Docker (ADR-0003) | CI log |
 | typecheck | `scripts/verify.sh --gate typecheck` | PHPStan level 8 in Docker (ADR-0003) | CI log |
 | test | `scripts/test.sh` | Docs conformance + PHPUnit (unit + PostgreSQL integration) in Docker (ADR-0003) | CI log |

@@ -10,7 +10,7 @@ pending-with-action rather than silently passing.
 
 | id | name | type | command | approved tooling / ADR | required | blocking | applies_to | owner | evidence_output |
 |---|---|---|---|---|---|---|---|---|---|
-| QG-001 | Format check | format | `scripts/verify.sh --gate format` | Backend: PHP-CS-Fixer / PHP_CodeSniffer (ADR-0003). Frontend: Prettier (ADR-0002). | yes | yes | backend PHP source (formatter config pending); frontend when scaffolded | Maintainer group | CI logs / local terminal |
+| QG-001 | Format check | format | `scripts/verify.sh --gate format` | Backend: PHP-CS-Fixer (`@PSR12` + `declare_strict_types`, ADR-0003). Frontend: Prettier (ADR-0002). | yes | yes | `backend/src`, `backend/tests`, `backend/migrations`; frontend when scaffolded | Maintainer group | CI logs / local terminal |
 | QG-002 | Lint | lint | `scripts/verify.sh --gate lint` | Backend: PHPStan (ADR-0003). Frontend: ESLint (ADR-0002). | yes | yes | `backend/src`, `backend/tests`; frontend when scaffolded | Maintainer group | CI logs / local terminal |
 | QG-003 | Static/type check | type-check | `scripts/verify.sh --gate typecheck` | Backend: PHPStan level 8 (ADR-0003). Frontend: TypeScript `tsc --noEmit` (ADR-0002). | yes (when applicable) | yes | scaffolded typed code areas | Maintainer group | CI logs / local terminal |
 | QG-004 | Tests | test | `scripts/test.sh` | Docs conformance + backend PHPUnit (unit + PostgreSQL integration) in Docker (ADR-0003). Frontend Angular test runner when scaffolded (ADR-0002). | yes | yes | `backend/tests`; frontend when scaffolded | Maintainer group | CI logs / test reports |
