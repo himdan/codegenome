@@ -33,7 +33,7 @@ final class RepositoryStatusConsoleCommand extends Command
         }
         try {
             $status = $this->repositories->getStatus($id);
-            $output->writeln(json_encode($status, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $output->writeln(json_encode($status, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
             return Command::SUCCESS;
         } catch (\InvalidArgumentException $e) {
             $output->writeln('<error>' . $e->getMessage() . '</error>');

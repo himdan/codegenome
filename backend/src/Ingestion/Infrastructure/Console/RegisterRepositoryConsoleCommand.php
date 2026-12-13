@@ -45,7 +45,7 @@ final class RegisterRepositoryConsoleCommand extends Command
                 name: is_string($name) ? $name : null,
                 aliasOfRepositoryId: is_string($aliasOf) ? $aliasOf : null,
             ));
-            $output->writeln(json_encode($result->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $output->writeln(json_encode($result->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
             return Command::SUCCESS;
         } catch (\InvalidArgumentException $e) {
             $output->writeln('<error>Validation error: ' . $e->getMessage() . '</error>');

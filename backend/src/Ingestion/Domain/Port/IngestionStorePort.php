@@ -15,6 +15,7 @@ interface IngestionStorePort
     public function findRepositoryByCanonicalIdentity(string $canonicalIdentity): ?array;
 
     /**
+     * @param array{source_kind:\App\Ingestion\Domain\Value\SourceKind,canonical_identity:string,primary_source_reference:string,display_name:string} $normalized
      * @return array<string, mixed>
      */
     public function createRepository(array $normalized, ?string $requestedName, \DateTimeImmutable $now): array;
@@ -25,6 +26,7 @@ interface IngestionStorePort
     public function findRepositoryById(string $repositoryId): ?array;
 
     /**
+     * @param array<string, scalar|array<scalar>|null> $configSnapshot
      * @return array<string, mixed>
      */
     public function createIngestionRun(string $repositoryId, string $requestedScope, array $configSnapshot, \DateTimeImmutable $now): array;

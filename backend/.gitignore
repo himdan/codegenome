@@ -9,6 +9,4 @@
 /config/secrets/prod/prod.decrypt.private.php
 /public/bundles/
 /phpunit.xml
-/.env
-/.env.dev
-/.env.test
+/config/reference.php

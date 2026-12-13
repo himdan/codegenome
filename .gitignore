@@ -7,10 +7,10 @@
 .specify/memory/*
 !.specify/memory/constitution.md
 
-# Local environment and tool artifacts
-.env
-.env.*
-!.env.example
+# Local environment and tool artifacts (root)
+/.env
+/.env.*
+!/.env.example
 .DS_Store
 Thumbs.db
 *.tmp
@@ -31,8 +31,3 @@ Thumbs.db
 /backend/config/secrets/prod/prod.decrypt.private.php
 /backend/public/bundles/
 /backend/phpunit.xml
-
-# Backend env files (use root .env.example + compose env vars)
-/backend/.env
-/backend/.env.*
-!/backend/.env.example
