@@ -8,6 +8,7 @@ use App\Ingestion\Application\DTO\CommitEvidenceDTO;
 use App\Ingestion\Application\DTO\FileChangeEvidenceDTO;
 use App\Ingestion\Domain\Exception\GitCommandFailed;
 use App\Ingestion\Domain\Port\GitHistoryPort;
+use App\Ingestion\Domain\Port\GitSnapshotPort;
 use App\Ingestion\Domain\Service\SourceReferenceSanitizer;
 use Symfony\Component\Process\Process;
 
@@ -18,7 +19,7 @@ use Symfony\Component\Process\Process;
  * Remote HTTPS repositories are mirrored into a local, run-time cache before
  * evidence traversal; credentials are never persisted or echoed.
  */
-final class GitCliAdapter implements GitHistoryPort
+final class GitCliAdapter implements GitHistoryPort, GitSnapshotPort
 {
     /** @var array<string, list<string>> */
     private array $prepared = [];
@@ -164,6 +165,42 @@ final class GitCliAdapter implements GitHistoryPort
     /**
      * @return list<string>
      */
+
+    /**
+     * @return list<array{path:string, blob_sha:string, kind:string, size:int|null}>
+     */
+    public function listTree(string $sourceReference, string $commitSha): array
+    {
+        $base = $this->prepareRepository($sourceReference);
+        $result = $this->run($base, ['ls-tree', '-r', '-l', '-z', $commitSha], $sourceReference, true, 'ls-tree');
+        $entries = [];
+        $chunks = $result['output'] === '' ? [] : explode("\0", $result['output']);
+        foreach ($chunks as $chunk) {
+            if ($chunk === '' || !preg_match('/^([0-7]{6}) ([a-z]+) ([0-9a-f]{40})\s+([^\t]*)\t(.*)$/s', $chunk, $m)) {
+                continue;
+            }
+            $sizeRaw = trim($m[4]);
+            $entries[] = [
+                'path' => $m[5],
+                'blob_sha' => $m[3],
+                'kind' => $m[2],
+                'size' => ($sizeRaw === '-' || $sizeRaw === '') ? null : (int) $sizeRaw,
+            ];
+        }
+        usort($entries, static fn (array $a, array $b): int => $a['path'] <=> $b['path']);
+
+        return $entries;
+    }
+
+    public function readBlob(string $sourceReference, string $blobSha): string
+    {
+        $base = $this->prepareRepository($sourceReference);
+        $result = $this->run($base, ['cat-file', 'blob', $blobSha], $sourceReference, true, 'cat-file');
+
+        return $result['output'];
+    }
+
+    /** @return list<string> */
     private function prepareRepository(string $sourceReference): array
     {
         if (!str_contains($sourceReference, '://')) {

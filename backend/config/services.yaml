@@ -30,3 +30,43 @@ services:
       $maxCommitsPerRun: '%ingestion.max_commits_per_run%'
       $maxChangedFilesPerCommit: '%ingestion.max_changed_files_per_commit%'
       $maxRuntimeSeconds: '%ingestion.max_runtime_seconds%'
+
+  App\Analysis\:
+    resource: '../src/Analysis/'
+    exclude:
+      - '../src/Analysis/Domain/Model/'
+      - '../src/Analysis/Application/DTO/'
+
+  App\Analysis\Infrastructure\Console\:
+    resource: '../src/Analysis/Infrastructure/Console/'
+    tags: ['console.command']
+
+  App\Analysis\Domain\Port\SourceParserPort: '@App\Analysis\Infrastructure\Parser\PythonTreeSitterAdapter'
+  App\Analysis\Domain\Port\RepositoryEvidencePort: '@App\Analysis\Infrastructure\Ingestion\RepositoryEvidenceAdapter'
+  App\Analysis\Domain\Port\AnalysisStorePort: '@App\Analysis\Infrastructure\Persistence\DoctrineAnalysisStore'
+
+  App\Analysis\Infrastructure\Parser\PythonTreeSitterAdapter:
+    arguments:
+      $parserBinary: '%analysis.parser_binary%'
+      $parserModule: '%analysis.parser_module%'
+      $profilePath: '%analysis.profile_path%'
+      $projectDir: '%kernel.project_dir%'
+
+  App\Analysis\Infrastructure\Persistence\ParserArtifactWriter:
+    arguments:
+      $runsDirectory: '%kernel.project_dir%/var/analysis-runs'
+
+  App\Analysis\Domain\Service\AnalysisProfileFingerprint:
+    arguments:
+      $profilePath: '%analysis.profile_path%'
+
+  App\Analysis\Application\Handler\AnalyzeRepositoryHandler:
+    arguments:
+      $maxFilesPerRun: '%analysis.max_files_per_run%'
+      $maxFileSizeBytes: '%analysis.max_file_size_bytes%'
+      $maxRuntimeSeconds: '%analysis.max_runtime_seconds%'
+      $profilePath: '%analysis.profile_path%'
+
+  App\Ingestion\Domain\Port\GitSnapshotPort: '@App\Ingestion\Infrastructure\Git\GitCliAdapter'
+
+  App\Ingestion\Domain\Service\SourceReferenceSanitizer: ~

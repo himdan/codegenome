@@ -1,0 +1,105 @@
+{
+  "profile_id": "codegenome-analysis-v1",
+  "complexity_definition": "structural_complexity_v1",
+  "formatting_rule_version": "formatting_v1_structural_fingerprint",
+  "generated_rules_version": "generated_v1_markers_paths",
+  "loc_rule_version": "loc_v1_code_wins",
+  "languages": [
+    {
+      "name": "php",
+      "extensions": [".php"],
+      "grammar": "tree-sitter-php",
+      "grammar_package": "tree-sitter-php",
+      "grammar_version": "0.25.2",
+      "language_function": "language_php",
+      "entity_nodes": {
+        "class": ["class_declaration"],
+        "interface": ["interface_declaration"],
+        "trait": ["trait_declaration"],
+        "enum": ["enum_declaration"],
+        "function": ["function_definition"],
+        "method": ["method_declaration"],
+        "namespace": ["namespace_definition", "namespace_use_declaration"]
+      },
+      "comment_nodes": ["comment"],
+      "branch_nodes": ["if_statement", "else_if_clause", "while_statement", "do_statement", "for_statement", "foreach_statement", "switch_statement", "case_statement", "catch_clause", "conditional_expression", "binary_expression", "match_conditional_expression"],
+      "nesting_nodes": ["if_statement", "while_statement", "do_statement", "for_statement", "foreach_statement", "switch_statement", "try_statement", "catch_clause", "match_expression"]
+    },
+    {
+      "name": "python",
+      "extensions": [".py"],
+      "grammar": "tree-sitter-python",
+      "grammar_package": "tree-sitter-python",
+      "grammar_version": "0.25.0",
+      "language_function": "language",
+      "entity_nodes": {
+        "class": ["class_definition"],
+        "function": ["function_definition"],
+        "method": ["function_definition"]
+      },
+      "comment_nodes": ["comment"],
+      "branch_nodes": ["if_statement", "for_statement", "while_statement", "try_statement", "except_clause", "with_statement", "match_statement", "case_clause", "conditional_expression", "boolean_operator", "list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression"],
+      "nesting_nodes": ["if_statement", "for_statement", "while_statement", "try_statement", "with_statement", "match_statement"]
+    },
+    {
+      "name": "javascript",
+      "extensions": [".js", ".mjs", ".cjs", ".jsx"],
+      "grammar": "tree-sitter-javascript",
+      "grammar_package": "tree-sitter-javascript",
+      "grammar_version": "0.25.0",
+      "language_function": "language",
+      "entity_nodes": {
+        "class": ["class_declaration", "class"],
+        "function": ["function_declaration", "function_expression", "arrow_function", "generator_function_declaration"],
+        "method": ["method_definition"]
+      },
+      "comment_nodes": ["comment"],
+      "branch_nodes": ["if_statement", "for_statement", "for_in_statement", "while_statement", "do_statement", "switch_statement", "switch_case", "catch_clause", "ternary_expression", "binary_expression"],
+      "nesting_nodes": ["if_statement", "for_statement", "for_in_statement", "while_statement", "do_statement", "switch_statement", "try_statement", "catch_clause"]
+    },
+    {
+      "name": "typescript",
+      "extensions": [".ts", ".mts", ".cts"],
+      "grammar": "tree-sitter-typescript",
+      "grammar_package": "tree-sitter-typescript",
+      "grammar_version": "0.23.2",
+      "language_function": "language_typescript",
+      "entity_nodes": {
+        "class": ["class_declaration", "abstract_class_declaration"],
+        "interface": ["interface_declaration"],
+        "enum": ["enum_declaration"],
+        "function": ["function_declaration", "function_expression", "arrow_function"],
+        "method": ["method_definition", "method_signature"],
+        "module": ["module", "internal_module"]
+      },
+      "comment_nodes": ["comment"],
+      "branch_nodes": ["if_statement", "for_statement", "for_in_statement", "while_statement", "do_statement", "switch_statement", "switch_case", "catch_clause", "ternary_expression", "binary_expression"],
+      "nesting_nodes": ["if_statement", "for_statement", "for_in_statement", "while_statement", "do_statement", "switch_statement", "try_statement", "catch_clause"]
+    },
+    {
+      "name": "tsx",
+      "extensions": [".tsx"],
+      "grammar": "tree-sitter-typescript",
+      "grammar_package": "tree-sitter-typescript",
+      "grammar_version": "0.23.2",
+      "language_function": "language_tsx",
+      "entity_nodes": {
+        "class": ["class_declaration", "abstract_class_declaration"],
+        "interface": ["interface_declaration"],
+        "enum": ["enum_declaration"],
+        "function": ["function_declaration", "function_expression", "arrow_function"],
+        "method": ["method_definition", "method_signature"],
+        "module": ["module", "internal_module"]
+      },
+      "comment_nodes": ["comment"],
+      "branch_nodes": ["if_statement", "for_statement", "for_in_statement", "while_statement", "do_statement", "switch_statement", "switch_case", "catch_clause", "ternary_expression", "binary_expression"],
+      "nesting_nodes": ["if_statement", "for_statement", "for_in_statement", "while_statement", "do_statement", "switch_statement", "try_statement", "catch_clause"]
+    }
+  ],
+  "generated_rules": {
+    "path_contains": ["vendor/", "third_party/", "node_modules/", "dist/", "build/", "generated/"],
+    "path_suffixes": [".min.js", ".min.css", ".lock", ".pb.go", ".g.dart"],
+    "marker_patterns": ["@generated", "code generated", "do not edit", "automatically generated"],
+    "marker_scan_lines": 5
+  }
+}

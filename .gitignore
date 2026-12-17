@@ -31,3 +31,8 @@ Thumbs.db
 /backend/config/secrets/prod/prod.decrypt.private.php
 /backend/public/bundles/
 /backend/phpunit.xml
+
+# Python (parser)
+__pycache__/
+*.pyc
+.venv/

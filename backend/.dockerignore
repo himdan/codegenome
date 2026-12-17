@@ -5,3 +5,8 @@ var
 .env.*
 .phpunit.cache
 phpunit.xml
+__pycache__
+*.pyc
+.venv
+*.egg-info
+parser/__pycache__

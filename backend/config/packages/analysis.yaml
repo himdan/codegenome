@@ -1,0 +1,12 @@
+# Feature 2 analysis limits (FR-025/SC-009). Fail safe: no partial evidence committed.
+parameters:
+  analysis_default_max_files: 5000
+  analysis_default_max_file_size_bytes: 1048576
+  analysis_default_max_runtime_seconds: 300
+  analysis.profile_path: '%kernel.project_dir%/config/analysis/profile.json'
+  analysis.parser_binary: '%env(default:analysis_default_parser_binary:CODEGENOME_PARSER_BIN)%'
+  analysis_default_parser_binary: '/opt/parser-venv/bin/python'
+  analysis.parser_module: 'codegenome_parser.cli'
+  analysis.max_files_per_run: '%env(int:default:analysis_default_max_files:ANALYSIS_MAX_FILES_PER_RUN)%'
+  analysis.max_file_size_bytes: '%env(int:default:analysis_default_max_file_size_bytes:ANALYSIS_MAX_FILE_SIZE_BYTES)%'
+  analysis.max_runtime_seconds: '%env(int:default:analysis_default_max_runtime_seconds:ANALYSIS_MAX_RUNTIME_SECONDS)%'

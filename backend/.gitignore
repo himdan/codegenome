@@ -15,3 +15,9 @@
 /.php-cs-fixer.php
 /.php-cs-fixer.cache
 ###< friendsofphp/php-cs-fixer ###
+
+# Python parser
+__pycache__/
+*.pyc
+/.venv/
+/parser/**/__pycache__/
