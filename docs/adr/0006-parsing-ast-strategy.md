@@ -45,6 +45,7 @@ The adapter will expose application-level parse/extract operations and return no
 - Add language/grammar version registry and deterministic conformance fixtures per supported language.
 - Benchmark parse throughput/memory on representative repositories before production ingestion.
 - Approved by Mohamed Chehimi (sole maintainer; recorded consensus), 2026-12-11.
+- Resolved for Feature 2 by [ADR-0009](0009-analysis-profile-versioning.md): pinned grammar wheels, pinned parser runtime, JSONL batch port, and profile fingerprinting with explicit re-analysis. The benchmark follow-up remains open.
 
 ## References
 

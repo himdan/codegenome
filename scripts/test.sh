@@ -6,6 +6,8 @@ echo "[test] Running foundation docs/ADR conformance check..."
 
 if [ -f backend/composer.json ]; then
   if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+    echo "[test] Running parser unit tests in Docker..."
+    docker compose run --rm -e PYTHONPATH=/app/parser php /opt/parser-venv/bin/python -m unittest discover -s /app/parser/tests
     echo "[test] Running PHPUnit in Docker..."
     docker compose run --rm php vendor/bin/phpunit
   else

@@ -1,7 +1,7 @@
 # Quickstart / Validation Guide: Source Code Analysis (Feature 2)
 
 **Feature**: `003-source-code-analysis`
-**Status**: Planned (not yet implemented)
+**Status**: Implemented and validated (2026-12-17)
 
 Validate the delivered Feature 2 slice (language/LOC, structural entities/complexity, generated and formatting detection, incremental and safe-failure behavior) end-to-end. See [data-model.md](data-model.md) and [contracts/](contracts/) for field-level detail.
 
@@ -122,7 +122,38 @@ Validate the delivered Feature 2 slice (language/LOC, structural entities/comple
 
 ## Validation record
 
-- Not yet validated. Fill in `./scripts/test.sh`, `./scripts/verify.sh`, GUI/CLI evidence, counts, and runtime after implementation, following the Feature 1 record style.
+Validated 2026-12-17 with Docker-only commands (no host PHP/Composer/Python/PostgreSQL CLIs).
+
+### Gates
+
+| Command | Result |
+|---|---|
+| `./scripts/verify.sh --gate all` | Passed: docs/ADR check OK, PHP-CS-Fixer 0/95 fixable, PHPStan no errors, parser unittest 5/5 OK, PHPUnit 72 tests / 427 assertions OK (1 third-party Doctrine deprecation). |
+| `docker compose run --rm -e PYTHONPATH=/app/parser php /opt/parser-venv/bin/python -m unittest discover -s /app/parser/tests` | 5 tests OK (LOC categories, entities/complexity, fingerprints, parse-failure evidence). |
+| `docker compose run --rm php php vendor/bin/phpunit` | 72 tests / 427 assertions OK, including 10 Feature 2 integration tests and 8 Feature 2 unit tests. |
+
+### Scenario 1–4 evidence (integration fixtures)
+
+- `GoldenLanguageLocTest`: 6 files total, 2 supported analyzed with `observed` exact LOC, 1 unsupported with `total_lines = NULL`, completeness `complete`, versions populated.
+- `EntityExtractionTest`: nested PHP entities with contiguous 1-based ordinals, `class`/`method` kinds, `structural_complexity_v1`, `complexity_value = 1 + branch_points`, class parent links.
+- `DetectionAndIncrementalTest`: `vendor/`, `*.min.js`, and marker-bearing files labeled `vendored`/`generated` with `inferred` basis; raw totals exceed authored totals; whitespace-only commit labeled `formatting_only` with basis `observed:structural_fingerprint_equal`; unchanged rerun adds no commits/files; watermark profile mismatch fails `profile_mismatch`.
+- `AnalysisFailureAndLimitTest`: unregistered repository and missing ingestion evidence fail with sanitized errors; history rewrite fails `history_rewrite`; no file/entity evidence written on failure.
+
+### Scenario 5–6 and scale evidence (1000-file opt-in fixture)
+
+Fixture: 1,000 files (250 each PHP, Python, JavaScript, TypeScript) in one commit, registered at `/app/var/perf-fixture`.
+
+| Measurement | Result |
+|---|---|
+| Feature 1 ingestion | `succeeded`, 1 commit, 1,000 file changes, ~1 s. |
+| Analysis (SC-011) | `succeeded` in 117 s (started 11:50:12Z, finished 11:52:09Z), within the 300 s default budget. |
+| Analysis counts | `files_total=1000`, `files_analyzed=1000`, `files_failed=0`, `files_unsupported=0`, `entity_count=1250`, `raw_total_lines=4750`, `authored_total_lines=4750`. |
+| Completeness | `raw_loc=complete`, `authored_loc=complete`. |
+| Parser versions | `python-3.14.11`, `tree-sitter-0.27.0`, grammars `php 0.25.2`, `python 0.25.0`, `javascript 0.25.0`, `typescript/tsx 0.23.2`; profile fingerprint `780a7126741acef3ccc647bf58…`. |
+| Idempotent rerun | `commits_discovered=0`, no new file/entity rows, ~0 s. |
+| Limit fail-safe | With `ANALYSIS_MAX_FILES_PER_RUN=1` and a new commit, run failed `limit_exceeded` ("Commit tree exceeds the configured file limit."); `analysis_commit` count unchanged (5 before, 5 after), no evidence or watermark change. |
+
+Artifacts: deterministic parser JSONL under `backend/var/analysis-runs/<runId>-parser.jsonl`, referenced by `analysis_run.parser_artifact_ref`. Diagnostics were checked to contain no `/tmp/` paths or credential names.
 
 ## References
 

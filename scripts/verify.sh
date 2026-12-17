@@ -16,6 +16,11 @@ run_phpunit() {
   docker compose run --rm php vendor/bin/phpunit
 }
 
+run_parser_tests() {
+  echo "[verify] Gate: parser (Python unittest)"
+  docker compose run --rm -e PYTHONPATH=/app/parser php /opt/parser-venv/bin/python -m unittest discover -s /app/parser/tests
+}
+
 run_phpstan() {
   echo "[verify] Gate: phpstan"
   docker compose run --rm php vendor/bin/phpstan analyse -c phpstan.neon
@@ -31,6 +36,7 @@ case "$gate" in
     run_docs
     ;;
   test)
+    run_parser_tests
     run_phpunit
     ;;
   lint|typecheck)
@@ -39,18 +45,22 @@ case "$gate" in
   format)
     run_format
     ;;
+  parser)
+    run_parser_tests
+    ;;
   all)
     run_docs
     if [ -f backend/composer.json ]; then
       run_format
       run_phpstan
+      run_parser_tests
       run_phpunit
     else
       echo "[verify] No backend scaffold detected."
     fi
     ;;
   *)
-    echo "[verify] ERROR: unknown gate '$gate' (use: all|format|lint|typecheck|test|docs)" >&2
+    echo "[verify] ERROR: unknown gate '$gate' (use: all|format|lint|typecheck|test|docs|parser)" >&2
     exit 1
     ;;
 esac

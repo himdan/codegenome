@@ -102,6 +102,56 @@ Status output includes the last run, last successful run, watermark, and a safe
 last-error summary. Error messages are sanitized; credentials are never
 persisted or printed.
 
+## Feature 2 analysis commands
+
+Run these only after a successful Feature 1 ingestion. All commands print JSON
+and return a non-zero exit code on failure.
+
+### Run analysis
+
+```bash
+docker compose run --rm php php bin/console app:analysis:run \
+  --repository=<repositoryId-or-canonical-identity>
+```
+
+Options:
+
+- `--commit=<sha>` / `--scope=<ref>`: target a specific ingested commit or scope
+  (default: current default-branch head).
+- `--mode=change|full`: change-scoped (default) or full-range analysis.
+- `--reanalyze`: required when the analysis profile fingerprint changed; creates
+  a new evidence set over the full ingested range and keeps all prior evidence.
+
+A run produces language/LOC evidence, structural entities (PHP/Python/JS/TS),
+generated/vendored labels, and formatting-only vs semantic change labels. LOC is
+one category per physical line (`total = blank + comment + code`, code wins);
+missing evidence is reported as `unknown`/inferred, never as zero.
+
+### Inspect analysis status
+
+```bash
+docker compose run --rm php php bin/console app:analysis:status --repository=<id>
+docker compose run --rm php php bin/console app:analysis:status --run=<runId>
+docker compose run --rm php php bin/console app:analysis:status --repository=<id> --files --profile=<profileId>
+```
+
+Output includes counts, completeness (`raw_loc`, `authored_loc`), profile id and
+fingerprint, parser/grammar versions, and sanitized per-file/entity/failure
+drill-down. `--profile` queries a prior immutable evidence set; without it, the
+latest complete set is read.
+
+### Limits and artifacts
+
+Limits are defined in `backend/config/packages/analysis.yaml`: 5,000 files per
+run, 1 MiB per file, 300 s runtime. Exceeding a limit fails the run with category
+`limit_exceeded`, commits no evidence, and leaves the watermark unchanged. A
+parse failure instead produces a `partial` run with evidence for the unaffected
+files. Deterministic parser JSONL artifacts are stored at
+`backend/var/analysis-runs/<runId>-parser.jsonl` and referenced by the run.
+
+Run the parser and PHP test suites with `./scripts/test.sh`, and all gates with
+`./scripts/verify.sh --gate all`.
+
 ## Code formatting
 
 Backend PHP is formatted with PHP-CS-Fixer (`@PSR12` + `declare_strict_types`).

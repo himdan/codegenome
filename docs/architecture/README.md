@@ -37,3 +37,14 @@ Modular, domain-driven foundation with explicit boundaries. Initial implementati
 - Synchronous: validation, query/read models, small deterministic calculations.
 - Asynchronous/deferred: repository ingestion, parsing/analysis, lineage reconstruction, recalculation jobs (future; only when justified).
 - Feature 0 implements no processing pipelines.
+- Feature 2 implements language/LOC and structural analysis as an operator-triggered synchronous command (`app:analysis:run`); background scheduling is deferred.
+
+## Language Analysis implementation (Feature 2)
+
+- **Domain**: `backend/src/Analysis/Domain/` owns ports (`SourceParserPort`, `RepositoryEvidencePort`, `AnalysisStorePort`), DTO-independent services (`AnalysisProfileFingerprint`, `GeneratedCodeDetector`, `FormattingChangeClassifier`), evidence value objects, and no parser/storage specifics.
+- **Application**: `AnalyzeRepositoryHandler` resolves the analysis profile, selects change-scoped files from ingested evidence, reuses prior file analyses by repository+path+blob+profile, and persists run/commit/file/entity rows in one transaction. `ShowAnalysisStatusHandler` reads the latest complete profile set and exposes sanitized drill-down.
+- **Infrastructure**: `PythonTreeSitterAdapter` invokes a pinned Python tree-sitter CLI (`backend/parser/`) over a bounded JSONL batch protocol; `DoctrineAnalysisStore` owns the analysis schema; `RepositoryEvidenceAdapter` reads Git snapshots and Feature 1 ingestion evidence through public ports.
+- **Parser runtime**: a Python venv with pinned tree-sitter and grammar wheels lives in the PHP image (see ADR-0009). Parser outputs are normalized to `FileParseResult`/`ParserInput`; parse failures are reported as evidence (`inferred`/`approximate` LOC, `unknown` entities), never silently zeroed.
+- **Version guard**: the profile fingerprint covers runtime/grammar/rule versions. Prior evidence is immutable; a profile change without `--reanalyze` fails `profile_mismatch`, and with `--reanalyze` writes a new full-range set while prior sets stay queryable via `--profile`.
+- **Limits**: `backend/config/packages/analysis.yaml` caps files per run (5,000), bytes per file (1 MiB), and runtime (300 s). Limit breaches fail safely with no evidence or watermark change.
+- **Artifacts**: deterministic per-run parser JSONL is written under `backend/var/analysis-runs/` and referenced by `analysis_run.parser_artifact_ref`.

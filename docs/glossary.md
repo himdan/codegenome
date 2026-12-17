@@ -32,6 +32,14 @@ Canonical terms for CodeGenome. Definitions align with roadmap and constitution.
 | Snapshot | Identified repository state used as analysis input. | repo snapshot | latest state only | constitution IX | Maintainer group | draft |
 | Pending | State indicating an observation window/calculation is not complete; not a final value. | in-progress | zero | constitution I, roadmap 2.5 | Maintainer group | draft |
 | Ambiguous lineage | Lineage case where multiple plausible origins exist; must be represented explicitly with uncertainty. | uncertain lineage | resolved by guess | constitution III | Maintainer group | draft |
+| Analysis profile | Versioned registry of languages, grammar pins, and LOC/complexity/formatting/generated rule ids used for a measurement set. | profile, config snapshot | ad-hoc settings | specs/003-source-code-analysis/data-model.md, ADR-0009 | Maintainer group | draft |
+| Profile fingerprint | Canonical SHA-256 over the analysis profile and resolved parser/runtime/grammar versions; identifies an immutable evidence set. | config hash | run id | specs/003-source-code-analysis/data-model.md, ADR-0009 | Maintainer group | draft |
+| Structural fingerprint | Hash of a file's normalized syntax structure, insensitive to whitespace/comments; used to classify formatting-only change. | AST hash | content hash | specs/003-source-code-analysis/research.md R-007 | Maintainer group | draft |
+| LOC category | Exactly one of blank/comment/code assigned to each physical line; `total = blank + comment + code`, code wins on mixed lines. | line class | double-counted line | specs/003-source-code-analysis/research.md R-004 | Maintainer group | draft |
+| Structural complexity | Versioned value `structural_complexity_v1 = 1 + branch_points` for a structural entity. | cyclomatic complexity (unqualified) | guessed complexity | specs/003-source-code-analysis/data-model.md | Maintainer group | draft |
+| Generated/vendored file | File labeled generated, vendored, or minified by path/content rules; raw LOC retained, excluded from authored totals. | third-party code (unqualified) | authored code | specs/003-source-code-analysis/research.md R-006 | Maintainer group | draft |
+| Formatting-only change | File change whose structural fingerprint is unchanged from its parent while content differs; labeled observed/inferred, never assumed. | whitespace change (when comments changed) | semantic change | specs/003-source-code-analysis/research.md R-007 | Maintainer group | draft |
+| Analysis completeness | Per-total state (`complete`/`partial`) indicating whether any file lacked reliable LOC evidence; unknown is never zero. | coverage | 100% (when partial) | specs/003-source-code-analysis/data-model.md | Maintainer group | draft |
 
 ## Rules
 

@@ -43,6 +43,7 @@ Supersession rules:
 | ADR-0006 | Parsing and AST Extraction Strategy | Accepted | 2026-12-11 | - | - |
 | ADR-0007 | Background Processing Strategy | Accepted | 2026-12-11 | - | - |
 | ADR-0008 | Local Infrastructure Baseline | Accepted | 2026-12-12 | - | - |
+| ADR-0009 | Analysis Profile Versioning and Parser Runtime Pinning | Accepted | 2026-12-17 | - | - |
 
 ## When to create an ADR
 
