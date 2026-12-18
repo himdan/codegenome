@@ -6,6 +6,9 @@ namespace App\Analysis\Domain\Port;
 
 interface RepositoryEvidencePort
 {
+    /** @return list<array{id:string,scope_ref:string}> */
+    public function listActiveRepositories(): array;
+
     /** @return array<string, mixed>|null */
     public function findRepository(string $reference): ?array;
 

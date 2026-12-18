@@ -13,6 +13,14 @@ final class DoctrineRepositoryRegistrationStore
     {
     }
 
+    /** @return list<array<string, mixed>> */
+    public function listActive(): array
+    {
+        return $this->connection->fetchAllAssociative(
+            "SELECT id, default_scope_ref FROM repository_registration WHERE status = 'active' ORDER BY id"
+        );
+    }
+
     /** @return array<string, mixed>|null */
     public function findByCanonicalIdentity(string $canonicalIdentity): ?array
     {

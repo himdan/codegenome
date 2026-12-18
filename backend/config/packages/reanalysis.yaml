@@ -1,0 +1,15 @@
+# Feature 4: profile-drift triggered background re-analysis. Docker-only, no host cron.
+parameters:
+  analysis_reanalysis_default_interval_seconds: 60
+  analysis_reanalysis_default_poll_seconds: 5
+  analysis_reanalysis_default_claim_limit: 1
+  analysis_reanalysis_default_max_attempts: 3
+  analysis_reanalysis_default_backoff_seconds: 60
+  analysis_reanalysis_default_actor: 'scheduler'
+
+  analysis_reanalysis_interval_seconds: '%env(int:default:analysis_reanalysis_default_interval_seconds:ANALYSIS_REANALYSIS_INTERVAL_SECONDS)%'
+  analysis_reanalysis_poll_seconds: '%env(int:default:analysis_reanalysis_default_poll_seconds:ANALYSIS_REANALYSIS_POLL_SECONDS)%'
+  analysis_reanalysis_claim_limit: '%env(int:default:analysis_reanalysis_default_claim_limit:ANALYSIS_REANALYSIS_CLAIM_LIMIT)%'
+  analysis_reanalysis_max_attempts: '%env(int:default:analysis_reanalysis_default_max_attempts:ANALYSIS_REANALYSIS_MAX_ATTEMPTS)%'
+  analysis_reanalysis_backoff_seconds: '%env(int:default:analysis_reanalysis_default_backoff_seconds:ANALYSIS_REANALYSIS_BACKOFF_SECONDS)%'
+  analysis_reanalysis_actor: '%env(default:analysis_reanalysis_default_actor:ANALYSIS_REANALYSIS_ACTOR)%'

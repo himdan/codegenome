@@ -20,6 +20,17 @@ final class RepositoryEvidenceAdapter implements RepositoryEvidencePort
     ) {
     }
 
+    public function listActiveRepositories(): array
+    {
+        return array_map(
+            static fn (array $row): array => [
+                'id' => (string) $row['id'],
+                'scope_ref' => (string) ($row['default_scope_ref'] ?? 'default_branch_head'),
+            ],
+            $this->registrations->listActive(),
+        );
+    }
+
     public function findRepository(string $reference): ?array
     {
         $row = $this->registrations->findById($reference)

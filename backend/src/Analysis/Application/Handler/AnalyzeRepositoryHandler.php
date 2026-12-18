@@ -48,7 +48,7 @@ final class AnalyzeRepositoryHandler
 
         $repo = $this->evidence->findRepository($repositoryReference);
         if ($repo === null) {
-            return $this->failedResult($runId, $requestedScope, $requestedCommitSha, $analysisMode, 'not_ingested', 'Repository is not registered or ingested.', $startedAt);
+            return $this->failedResult($runId, $requestedScope, $requestedCommitSha, $analysisMode, 'not_ingested', 'Repository is not registered or ingested.', $startedAt, options: $options);
         }
         $repositoryId = (string) $repo['id'];
         $sourceReference = (string) $repo['source_reference'];
@@ -60,23 +60,23 @@ final class AnalyzeRepositoryHandler
         $ingestionWatermark = $this->evidence->findIngestionWatermark($repositoryId, $scopeRef);
         $headSha = $requestedCommitSha ?? ($ingestionWatermark['last_ingested_commit_sha'] ?? null);
         if ($headSha === null) {
-            return $this->failedResult($runId, $scopeRef, $requestedCommitSha, $analysisMode, 'ingestion_evidence_missing', 'No ingested head commit is available for this scope.', $startedAt, $profileId, $analysisProfile['fingerprint']);
+            return $this->failedResult($runId, $scopeRef, $requestedCommitSha, $analysisMode, 'ingestion_evidence_missing', 'No ingested head commit is available for this scope.', $startedAt, $profileId, $analysisProfile['fingerprint'], options: $options);
         }
 
         if ($watermark !== null && !$reanalyze) {
             if ($watermark['profile_id'] !== $profileId) {
-                return $this->failedResult($runId, $scopeRef, $requestedCommitSha, $analysisMode, 'profile_mismatch', 'Analysis profile changed; explicit re-analysis is required.', $startedAt, $profileId, $analysisProfile['fingerprint']);
+                return $this->failedResult($runId, $scopeRef, $requestedCommitSha, $analysisMode, 'profile_mismatch', 'Analysis profile changed; explicit re-analysis is required.', $startedAt, $profileId, $analysisProfile['fingerprint'], options: $options);
             }
             $lastSha = (string) $watermark['last_analyzed_commit_sha'];
             if (!$this->evidence->isAncestor($sourceReference, $lastSha, $headSha)) {
-                return $this->failedResult($runId, $scopeRef, $requestedCommitSha, $analysisMode, 'history_rewrite', 'Previously analyzed commit is not an ancestor of the requested head.', $startedAt, $profileId, $analysisProfile['fingerprint']);
+                return $this->failedResult($runId, $scopeRef, $requestedCommitSha, $analysisMode, 'history_rewrite', 'Previously analyzed commit is not an ancestor of the requested head.', $startedAt, $profileId, $analysisProfile['fingerprint'], options: $options);
             }
         }
 
         $fromSha = ($watermark !== null && !$reanalyze && $analysisMode !== 'full') ? (string) $watermark['last_analyzed_commit_sha'] : null;
         $commits = $this->evidence->listCommitRange($sourceReference, $headSha, $fromSha);
         if (count($commits) > $this->maxFilesPerRun) {
-            return $this->failedResult($runId, $scopeRef, $requestedCommitSha, $analysisMode, 'limit_exceeded', 'Analysis scope exceeds the configured file limit.', $startedAt, $profileId, $analysisProfile['fingerprint']);
+            return $this->failedResult($runId, $scopeRef, $requestedCommitSha, $analysisMode, 'limit_exceeded', 'Analysis scope exceeds the configured file limit.', $startedAt, $profileId, $analysisProfile['fingerprint'], options: $options);
         }
 
         $config = $this->loadProfile();
@@ -84,8 +84,8 @@ final class AnalyzeRepositoryHandler
             'id' => $runId,
             'repository_id' => $repositoryId,
             'profile_id' => $profileId,
-            'trigger_type' => 'manual',
-            'execution_mode' => 'synchronous',
+            'trigger_type' => (string) ($options['trigger_type'] ?? 'manual'),
+            'execution_mode' => (string) ($options['execution_mode'] ?? 'synchronous'),
             'analysis_mode' => $analysisMode,
             'requested_scope' => $scopeRef,
             'requested_commit_sha' => $requestedCommitSha,
@@ -413,21 +413,35 @@ final class AnalyzeRepositoryHandler
         );
     }
 
-    private function failedResult(string $runId, string $scope, ?string $commitSha, string $mode, string $category, string $message, \DateTimeImmutable $startedAt, ?string $profileId = null, ?string $fingerprint = null, ?string $artifactRef = null): AnalyzeRepositoryResult
-    {
+    /**
+     * @param array<string,mixed> $options
+     */
+    private function failedResult(
+        string $runId,
+        string $scope,
+        ?string $commitSha,
+        string $mode,
+        string $category,
+        string $message,
+        \DateTimeImmutable $startedAt,
+        ?string $profileId = null,
+        ?string $fingerprint = null,
+        ?string $artifactRef = null,
+        array $options = [],
+    ): AnalyzeRepositoryResult {
         $this->store->createRun([
             'id' => $runId,
             'repository_id' => '',
             'profile_id' => $profileId ?? '',
-            'trigger_type' => 'manual',
-            'execution_mode' => 'synchronous',
+            'trigger_type' => (string) ($options['trigger_type'] ?? 'manual'),
+            'execution_mode' => (string) ($options['execution_mode'] ?? 'synchronous'),
             'analysis_mode' => $mode,
             'requested_scope' => $scope,
             'requested_commit_sha' => $commitSha,
             'from_commit_sha' => null,
             'resolved_head_sha' => null,
             'status' => 'failed',
-            'actor' => null,
+            'actor' => $options['actor'] ?? null,
             'config_snapshot' => [],
             'parser_runtime_version' => 'unknown',
         ], $startedAt);

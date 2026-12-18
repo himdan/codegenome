@@ -1,3 +1,29 @@
+x-php-common: &php-common
+  build:
+    context: ./backend
+    dockerfile: docker/php/Dockerfile
+  working_dir: /app
+  volumes:
+    - ./backend:/app
+  environment:
+    APP_ENV: ${APP_ENV:-dev}
+    APP_SECRET: ${APP_SECRET:-change-me-dev-secret}
+    DATABASE_URL: ${DATABASE_URL:-pgsql://codegenome:codegenome@postgres:5432/codegenome?serverVersion=16&charset=utf8}
+    INGESTION_MAX_COMMITS_PER_RUN: ${INGESTION_MAX_COMMITS_PER_RUN:-5000}
+    INGESTION_MAX_CHANGED_FILES_PER_COMMIT: ${INGESTION_MAX_CHANGED_FILES_PER_COMMIT:-5000}
+    INGESTION_MAX_RUNTIME_SECONDS: ${INGESTION_MAX_RUNTIME_SECONDS:-300}
+    CODEGENOME_GIT_HTTPS_TOKEN: ${CODEGENOME_GIT_HTTPS_TOKEN:-}
+    PYTHONPATH: /app/parser
+    ANALYSIS_REANALYSIS_INTERVAL_SECONDS: ${ANALYSIS_REANALYSIS_INTERVAL_SECONDS:-60}
+    ANALYSIS_REANALYSIS_POLL_SECONDS: ${ANALYSIS_REANALYSIS_POLL_SECONDS:-5}
+    ANALYSIS_REANALYSIS_CLAIM_LIMIT: ${ANALYSIS_REANALYSIS_CLAIM_LIMIT:-1}
+    ANALYSIS_REANALYSIS_MAX_ATTEMPTS: ${ANALYSIS_REANALYSIS_MAX_ATTEMPTS:-3}
+    ANALYSIS_REANALYSIS_BACKOFF_SECONDS: ${ANALYSIS_REANALYSIS_BACKOFF_SECONDS:-60}
+    ANALYSIS_REANALYSIS_ACTOR: ${ANALYSIS_REANALYSIS_ACTOR:-scheduler}
+  depends_on:
+    postgres:
+      condition: service_healthy
+
 services:
   postgres:
     image: postgres:16.4-alpine
@@ -16,25 +42,16 @@ services:
       retries: 10
 
   php:
-    build:
-      context: ./backend
-      dockerfile: docker/php/Dockerfile
-    working_dir: /app
-    volumes:
-      - ./backend:/app
-    environment:
-      APP_ENV: ${APP_ENV:-dev}
-      APP_SECRET: ${APP_SECRET:-change-me-dev-secret}
-      DATABASE_URL: ${DATABASE_URL:-pgsql://codegenome:codegenome@postgres:5432/codegenome?serverVersion=16&charset=utf8}
-      INGESTION_MAX_COMMITS_PER_RUN: ${INGESTION_MAX_COMMITS_PER_RUN:-5000}
-      INGESTION_MAX_CHANGED_FILES_PER_COMMIT: ${INGESTION_MAX_CHANGED_FILES_PER_COMMIT:-5000}
-      INGESTION_MAX_RUNTIME_SECONDS: ${INGESTION_MAX_RUNTIME_SECONDS:-300}
-      CODEGENOME_GIT_HTTPS_TOKEN: ${CODEGENOME_GIT_HTTPS_TOKEN:-}
-      PYTHONPATH: /app/parser
-    depends_on:
-      postgres:
-        condition: service_healthy
+    <<: *php-common
     command: ["php", "-S", "0.0.0.0:8000", "-t", "public"]
+
+  analysis-scheduler:
+    <<: *php-common
+    command: ["php", "bin/console", "app:analysis:schedule-reanalysis"]
+
+  analysis-worker:
+    <<: *php-common
+    command: ["php", "bin/console", "app:analysis:worker"]
 
 volumes:
   pgdata:

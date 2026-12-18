@@ -67,6 +67,27 @@ services:
       $maxRuntimeSeconds: '%analysis.max_runtime_seconds%'
       $profilePath: '%analysis.profile_path%'
 
+  App\Analysis\Domain\Port\ReanalysisJobPort: '@App\Analysis\Infrastructure\Persistence\DoctrineReanalysisJobStore'
+
+  App\Analysis\Application\Handler\ScheduleReanalysisHandler:
+    arguments:
+      $actor: '%analysis_reanalysis_actor%'
+
+  App\Analysis\Application\Handler\ProcessReanalysisJobHandler:
+    arguments:
+      $maxAttempts: '%analysis_reanalysis_max_attempts%'
+      $backoffSeconds: '%analysis_reanalysis_backoff_seconds%'
+      $actor: '%analysis_reanalysis_actor%'
+
+  App\Analysis\Infrastructure\Console\ScheduleReanalysisConsoleCommand:
+    arguments:
+      $intervalSeconds: '%analysis_reanalysis_interval_seconds%'
+
+  App\Analysis\Infrastructure\Console\ProcessReanalysisJobConsoleCommand:
+    arguments:
+      $limit: '%analysis_reanalysis_claim_limit%'
+      $pollSeconds: '%analysis_reanalysis_poll_seconds%'
+
   App\Ingestion\Domain\Port\GitSnapshotPort: '@App\Ingestion\Infrastructure\Git\GitCliAdapter'
 
   App\Ingestion\Domain\Service\SourceReferenceSanitizer: ~

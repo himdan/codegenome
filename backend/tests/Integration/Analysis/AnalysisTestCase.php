@@ -28,7 +28,7 @@ abstract class AnalysisTestCase extends TestCase
         $this->connection = $connection;
 
         $this->connection->executeStatement(
-            'TRUNCATE TABLE analysis_commit_file, structural_entity, file_analysis, analysis_commit, analysis_run, analysis_watermark, analysis_profile,
+            'TRUNCATE TABLE analysis_reanalysis_job, analysis_commit_file, structural_entity, file_analysis, analysis_commit, analysis_run, analysis_watermark, analysis_profile,
                 file_change_evidence, commit_evidence, ingestion_watermark, ingestion_conflict_resolution, ingestion_run,
                 repository_alias, repository_registration CASCADE'
         );
@@ -72,6 +72,27 @@ abstract class AnalysisTestCase extends TestCase
     {
         $tester = $this->commandTester('app:analysis:run');
         $tester->execute(['--repository' => $repositoryId] + $options);
+
+        return $this->json($tester->getDisplay());
+    }
+
+    /** @return array<string,mixed> */
+    protected function scheduleReanalysis(): array
+    {
+        $tester = $this->commandTester('app:analysis:schedule-reanalysis');
+        $tester->execute(['--once' => true]);
+
+        return $this->json($tester->getDisplay());
+    }
+
+    /**
+     * @param array<string,mixed> $options
+     * @return array<string,mixed>
+     */
+    protected function workReanalysis(array $options = []): array
+    {
+        $tester = $this->commandTester('app:analysis:worker');
+        $tester->execute(['--once' => true] + $options);
 
         return $this->json($tester->getDisplay());
     }
