@@ -40,6 +40,9 @@ Canonical terms for CodeGenome. Definitions align with roadmap and constitution.
 | Generated/vendored file | File labeled generated, vendored, or minified by path/content rules; raw LOC retained, excluded from authored totals. | third-party code (unqualified) | authored code | specs/003-source-code-analysis/research.md R-006 | Maintainer group | draft |
 | Formatting-only change | File change whose structural fingerprint is unchanged from its parent while content differs; labeled observed/inferred, never assumed. | whitespace change (when comments changed) | semantic change | specs/003-source-code-analysis/research.md R-007 | Maintainer group | draft |
 | Analysis completeness | Per-total state (`complete`/`partial`) indicating whether any file lacked reliable LOC evidence; unknown is never zero. | coverage | 100% (when partial) | specs/003-source-code-analysis/data-model.md | Maintainer group | draft |
+| Profile drift | State where a repository's analysis watermark references a profile id other than the current pinned profile; triggers one background re-analysis job. | stale profile | periodic re-analysis | specs/004-scheduled-reanalysis/spec.md, ADR-0010 | Maintainer group | draft |
+| Reanalysis job | Durable, atomically-claimable unit of background work keyed by repository+scope+profile fingerprint; retried with backoff then dead-lettered. | queue item | ad-hoc command | specs/004-scheduled-reanalysis/spec.md, ADR-0010 | Maintainer group | draft |
+| Dead letter | Terminal job state after the maximum attempts are exhausted; requires operator intervention, never auto-recovered. | failed (ambiguous) | dropped job | ADR-0010 | Maintainer group | draft |
 
 ## Rules
 

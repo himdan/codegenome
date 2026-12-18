@@ -77,8 +77,8 @@ silently mix into an existing evidence set.
 ### Follow-up
 - Benchmark parse throughput/memory on a 1,000-file mixed-language fixture
   before production ingestion (see quickstart validation record).
-- Decide a scheduled/background re-analysis policy in a later feature; Feature 2
-  keeps re-analysis operator-triggered.
+- Scheduled/background re-analysis on profile drift is decided in ADR-0010;
+  Feature 2 itself keeps re-analysis operator-triggered.
 - Revisit grammar pins when tree-sitter 1.0 stabilizes, via a new ADR.
 
 ## References

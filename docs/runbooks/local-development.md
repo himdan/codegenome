@@ -1,6 +1,6 @@
 # Local Development Runbook
 
-**Status**: Active (Feature 1)
+**Status**: Active (Features 1–4)
 **Owner**: Maintainer group
 
 ## Repository layout
@@ -9,7 +9,7 @@
 |---|---|
 | `backend/` | Symfony/PHP backend (modular monolith; Feature 1 ingestion module) |
 | `frontend/` | Reserved for the future Angular frontend (not scaffolded yet) |
-| `compose.yaml` | Docker Compose baseline: `php` app container + PostgreSQL 16 |
+| `compose.yaml` | Docker Compose baseline: `php` app, `analysis-scheduler` + `analysis-worker` containers, PostgreSQL 16 |
 | `scripts/` | Canonical workflow entry points |
 | `specs/` | Spec Kit feature specifications, plans, tasks, contracts |
 | `docs/` | ADRs, investigations, governance, runbooks |
@@ -24,7 +24,7 @@ database, and test commands run in Docker through the project scripts
 | Workflow | Entry point | What it does |
 |---|---|---|
 | bootstrap | `./scripts/bootstrap.sh` | Validates prerequisites, creates `.env` if missing, builds/starts PostgreSQL, installs Composer dependencies from `backend/composer.lock` in Docker |
-| start | `./scripts/start.sh` | Starts `postgres` + `php` services |
+| start | `./scripts/start.sh` | Starts `postgres` + `php` services (add `-d analysis-scheduler analysis-worker` for background re-analysis) |
 | stop | `./scripts/stop.sh` | Stops the Compose services |
 | status | `./scripts/status.sh` | Prints Compose service status |
 | test | `./scripts/test.sh` | Runs docs/ADR conformance + PHPUnit in Docker |
@@ -151,6 +151,54 @@ files. Deterministic parser JSONL artifacts are stored at
 
 Run the parser and PHP test suites with `./scripts/test.sh`, and all gates with
 `./scripts/verify.sh --gate all`.
+
+## Background re-analysis (Feature 4)
+
+When the pinned analysis profile changes, a scheduler detects drift per
+repository and enqueues one durable job; a worker re-analyzes those
+repositories asynchronously with the new profile. Nothing is scheduled when the
+profile is unchanged, and repositories never analyzed are left to the explicit
+`app:analysis:run` path. See ADR-0010.
+
+### Run scheduler and worker in Docker
+
+```bash
+docker compose up -d analysis-scheduler analysis-worker
+```
+
+Both services wait for PostgreSQL health and run continuously. To run one pass
+manually (also useful in tests):
+
+```bash
+docker compose run --rm php php bin/console app:analysis:schedule-reanalysis --once
+docker compose run --rm php php bin/console app:analysis:worker --once --limit=5
+```
+
+Scheduler output reports `repositories_scanned`, `jobs_enqueued`, and
+`jobs_already_pending`. Worker output reports claimed/processed/succeeded/failed
+jobs and per-job run ids. A successful background run is tagged
+`trigger_type=scheduled`, `execution_mode=asynchronous`, `analysis_mode=full`,
+and advances the watermark to the current profile; prior evidence sets remain
+queryable via `app:analysis:status --profile=<profileId>`.
+
+Failed jobs retry with exponential backoff and become `dead_letter` after the
+configured maximum attempts (no auto-recovery). Inspect queue state directly:
+
+```bash
+docker compose exec -T postgres psql -U codegenome -d codegenome \
+  -c "SELECT id, repository_id, status, attempts, error_category, analysis_run_id FROM analysis_reanalysis_job ORDER BY created_at;"
+```
+
+### Configuration
+
+| Setting | Env var | Default |
+|---|---|---|
+| Scheduler scan interval (s) | `ANALYSIS_REANALYSIS_INTERVAL_SECONDS` | 60 |
+| Worker idle poll (s) | `ANALYSIS_REANALYSIS_POLL_SECONDS` | 5 |
+| Jobs claimed per batch | `ANALYSIS_REANALYSIS_CLAIM_LIMIT` | 1 |
+| Max attempts before dead-letter | `ANALYSIS_REANALYSIS_MAX_ATTEMPTS` | 3 |
+| Retry backoff base (s) | `ANALYSIS_REANALYSIS_BACKOFF_SECONDS` | 60 |
+| Requested-by actor | `ANALYSIS_REANALYSIS_ACTOR` | scheduler |
 
 ## Code formatting
 
