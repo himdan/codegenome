@@ -121,6 +121,17 @@ class MeasurementTest(unittest.TestCase):
         self.assertEqual(fp(first), fp(reformatted))
         self.assertNotEqual(fp(first), fp(semantic))
 
+    def test_empty_file_is_measured_zeros_not_missing_evidence(self) -> None:
+        source = b""
+        root = self.registry.parser("php").parse(source).root_node
+        loc = classify_loc(source, root, self.cfg("php"), root.has_error)
+        self.assertEqual(loc["total"], 0)
+        self.assertEqual(loc["blank"], 0)
+        self.assertEqual(loc["comment"], 0)
+        self.assertEqual(loc["code"], 0)
+        self.assertEqual(loc["exactness"], "exact")
+        self.assertEqual(loc["evidence"], "observed")
+
     def test_parse_failure_is_reported_not_zeroed(self) -> None:
         source = b"<?php\nfunction f( {\n"
         root = self.registry.parser("php").parse(source).root_node

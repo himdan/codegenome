@@ -61,6 +61,31 @@ final class ReanalysisTest extends AnalysisTestCase
         self::assertSame(0, $after['jobs_enqueued']);
     }
 
+    public function testStaleRunningJobIsReclaimed(): void
+    {
+        $repository = $this->fixtures->create('re-stale');
+        $this->fixtures->commitSources($repository, ['src/A.php' => "<?php\nfunction a() { return 1; }\n"]);
+        $repositoryId = $this->registerAndIngest($repository);
+        $this->analyze($repositoryId);
+        $this->connection->executeStatement('UPDATE analysis_watermark SET profile_id = :p', ['p' => 'ap_drifted']);
+        $this->scheduleReanalysis();
+
+        // Simulate a worker that died before completing the job.
+        $this->connection->executeStatement(
+            "UPDATE analysis_reanalysis_job SET status = 'running', attempts = 1, claimed_at = NOW() - INTERVAL '1 hour'"
+        );
+
+        $worked = $this->workReanalysis();
+        self::assertSame(1, $worked['jobs_claimed']);
+        self::assertSame(1, $worked['jobs_succeeded']);
+
+        $job = $this->connection->fetchAssociative('SELECT * FROM analysis_reanalysis_job');
+        self::assertNotFalse($job);
+        self::assertSame('done', $job['status']);
+        self::assertSame(2, (int) $job['attempts']);
+        self::assertNotNull($job['analysis_run_id']);
+    }
+
     public function testFailedJobRetriesWithBackoffAndDeadLetters(): void
     {
         $repository = $this->fixtures->create('re-retry');

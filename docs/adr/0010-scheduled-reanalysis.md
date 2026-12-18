@@ -40,7 +40,9 @@ behind a job-dispatch port as the background foundation.
    run id and marks the job `done`. Failure increments attempts, stores a
    sanitized error category/message, and retries with exponential backoff;
    after the configured maximum attempts the job becomes `dead_letter`.
-   Dead letters are not auto-recovered.
+   Dead letters are not auto-recovered. A job left `running` by a crashed
+   worker is re-claimed after a configurable stale window (default 900 s,
+   above the 300 s analysis limit).
 5. Both services run as separate Compose services waiting on PostgreSQL health.
    Intervals, poll delay, claim limit, attempts, backoff and actor are
    environment-configurable with safe defaults; commands also support one-shot

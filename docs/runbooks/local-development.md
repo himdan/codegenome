@@ -199,6 +199,9 @@ docker compose exec -T postgres psql -U codegenome -d codegenome \
 | Max attempts before dead-letter | `ANALYSIS_REANALYSIS_MAX_ATTEMPTS` | 3 |
 | Retry backoff base (s) | `ANALYSIS_REANALYSIS_BACKOFF_SECONDS` | 60 |
 | Requested-by actor | `ANALYSIS_REANALYSIS_ACTOR` | scheduler |
+| Stale-running reclaim window (s) | `ANALYSIS_REANALYSIS_STALE_AFTER_SECONDS` | 900 |
+
+A job left `running` by a crashed worker is re-claimed after the stale window; set it above the 300 s analysis limit plus normal retry overhead.
 
 ## Code formatting
 

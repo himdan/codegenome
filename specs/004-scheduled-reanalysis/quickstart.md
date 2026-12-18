@@ -31,7 +31,8 @@ PostgreSQL CLIs).
 | Command | Result |
 |---|---|
 | `./scripts/verify.sh --gate all` | Passed: docs/ADR check OK, PHP-CS-Fixer 0/103 fixable, PHPStan no errors, parser unittest 5/5 OK, PHPUnit 74 tests / 470 assertions OK (1 third-party Doctrine deprecation). |
-| `docker compose run --rm -u "$(id -u):$(id -g)" php php vendor/bin/phpunit --testsuite integration --filter ReanalysisTest` | 2 tests / 43 assertions OK (drift+dedupe+background metadata; retry/backoff/dead-letter). |
+| `docker compose run --rm -u "$(id -u):$(id -g)" php php vendor/bin/phpunit --testsuite integration --filter ReanalysisTest` | 3 tests / 50 assertions OK (drift+dedupe+background metadata; stale-running reclaim; retry/backoff/dead-letter). |
+| `docker compose run --rm -e PYTHONPATH=/app/parser php /opt/parser-venv/bin/python -m unittest discover -s /app/parser/tests` | 6 tests OK (added empty-file measured-zeros assertion). |
 
 ### End-to-end evidence (Docker services)
 

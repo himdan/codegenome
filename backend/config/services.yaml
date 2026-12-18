@@ -69,6 +69,10 @@ services:
 
   App\Analysis\Domain\Port\ReanalysisJobPort: '@App\Analysis\Infrastructure\Persistence\DoctrineReanalysisJobStore'
 
+  App\Analysis\Infrastructure\Persistence\DoctrineReanalysisJobStore:
+    arguments:
+      $staleAfterSeconds: '%analysis_reanalysis_stale_after_seconds%'
+
   App\Analysis\Application\Handler\ScheduleReanalysisHandler:
     arguments:
       $actor: '%analysis_reanalysis_actor%'

@@ -6,6 +6,7 @@ parameters:
   analysis_reanalysis_default_max_attempts: 3
   analysis_reanalysis_default_backoff_seconds: 60
   analysis_reanalysis_default_actor: 'scheduler'
+  analysis_reanalysis_default_stale_after_seconds: 900
 
   analysis_reanalysis_interval_seconds: '%env(int:default:analysis_reanalysis_default_interval_seconds:ANALYSIS_REANALYSIS_INTERVAL_SECONDS)%'
   analysis_reanalysis_poll_seconds: '%env(int:default:analysis_reanalysis_default_poll_seconds:ANALYSIS_REANALYSIS_POLL_SECONDS)%'
@@ -13,3 +14,4 @@ parameters:
   analysis_reanalysis_max_attempts: '%env(int:default:analysis_reanalysis_default_max_attempts:ANALYSIS_REANALYSIS_MAX_ATTEMPTS)%'
   analysis_reanalysis_backoff_seconds: '%env(int:default:analysis_reanalysis_default_backoff_seconds:ANALYSIS_REANALYSIS_BACKOFF_SECONDS)%'
   analysis_reanalysis_actor: '%env(default:analysis_reanalysis_default_actor:ANALYSIS_REANALYSIS_ACTOR)%'
+  analysis_reanalysis_stale_after_seconds: '%env(int:default:analysis_reanalysis_default_stale_after_seconds:ANALYSIS_REANALYSIS_STALE_AFTER_SECONDS)%'

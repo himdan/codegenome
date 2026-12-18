@@ -10,8 +10,10 @@ use Doctrine\DBAL\ParameterType;
 
 final class DoctrineReanalysisJobStore implements ReanalysisJobPort
 {
-    public function __construct(private readonly Connection $connection)
-    {
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly int $staleAfterSeconds,
+    ) {
     }
 
     public function enqueue(
@@ -58,19 +60,22 @@ final class DoctrineReanalysisJobStore implements ReanalysisJobPort
             return [];
         }
         $timestamp = $now->format('Y-m-d H:i:sP');
+        // A worker that dies mid-job leaves it "running"; reclaim it after the stale window.
+        $staleBefore = $now->modify('-' . $this->staleAfterSeconds . ' seconds')->format('Y-m-d H:i:sP');
         $result = $this->connection->executeQuery(
             'UPDATE analysis_reanalysis_job j
              SET status = \'running\', attempts = j.attempts + 1, claimed_at = :now, updated_at = :now
              WHERE j.id IN (
                  SELECT id FROM analysis_reanalysis_job
-                 WHERE status = \'pending\' AND not_before <= :now
+                 WHERE (status = \'pending\' AND not_before <= :now)
+                    OR (status = \'running\' AND claimed_at <= :stale_before)
                  ORDER BY created_at, id
                  FOR UPDATE SKIP LOCKED
                  LIMIT :limit
              )
              RETURNING *',
-            ['now' => $timestamp, 'limit' => $limit],
-            ['now' => ParameterType::STRING, 'limit' => ParameterType::INTEGER],
+            ['now' => $timestamp, 'stale_before' => $staleBefore, 'limit' => $limit],
+            ['now' => ParameterType::STRING, 'stale_before' => ParameterType::STRING, 'limit' => ParameterType::INTEGER],
         );
 
         return $result->fetchAllAssociative();
