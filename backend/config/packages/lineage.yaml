@@ -1,0 +1,6 @@
+# Feature 3 code lineage. Deterministic, versioned matching rules.
+parameters:
+  lineage_default_rule_version: 'lineage_rules_v1'
+  lineage_default_match_threshold: 0.75
+  lineage_rule_version: '%env(default:lineage_default_rule_version:LINEAGE_RULE_VERSION)%'
+  lineage_match_threshold: '%env(float:default:lineage_default_match_threshold:LINEAGE_MATCH_THRESHOLD)%'

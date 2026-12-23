@@ -92,6 +92,32 @@ services:
       $limit: '%analysis_reanalysis_claim_limit%'
       $pollSeconds: '%analysis_reanalysis_poll_seconds%'
 
+  App\Lineage\:
+    resource: '../src/Lineage/'
+    exclude:
+      - '../src/Lineage/Domain/Model/'
+      - '../src/Lineage/Application/DTO/'
+
+  App\Lineage\Infrastructure\Console\:
+    resource: '../src/Lineage/Infrastructure/Console/'
+    tags: ['console.command']
+
+  App\Lineage\Domain\Port\LineageEvidencePort: '@App\Lineage\Infrastructure\Analysis\AnalysisEvidenceAdapter'
+  App\Lineage\Domain\Port\LineageStorePort: '@App\Lineage\Infrastructure\Persistence\DoctrineLineageStore'
+
+  App\Lineage\Domain\Service\DeterministicLineageResolver:
+    arguments:
+      $ruleVersion: '%lineage_rule_version%'
+      $matchThreshold: '%lineage_match_threshold%'
+
+  App\Lineage\Application\Handler\RunLineageHandler:
+    arguments:
+      $ruleVersion: '%lineage_rule_version%'
+
+  App\Lineage\Application\Handler\ShowLineageStatusHandler:
+    arguments:
+      $ruleVersion: '%lineage_rule_version%'
+
   App\Ingestion\Domain\Port\GitSnapshotPort: '@App\Ingestion\Infrastructure\Git\GitCliAdapter'
 
   App\Ingestion\Domain\Service\SourceReferenceSanitizer: ~
