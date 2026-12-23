@@ -45,6 +45,7 @@ Supersession rules:
 | ADR-0008 | Local Infrastructure Baseline | Accepted | 2026-12-12 | - | - |
 | ADR-0009 | Analysis Profile Versioning and Parser Runtime Pinning | Accepted | 2026-12-17 | - | - |
 | ADR-0010 | Scheduled Profile-Drift Re-analysis | Accepted | 2026-12-17 | - | - |
+| ADR-0011 | Profile-Scoped Code Lineage Identity | Accepted | 2026-12-23 | - | - |
 
 ## When to create an ADR
 

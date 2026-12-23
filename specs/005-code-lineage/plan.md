@@ -29,7 +29,7 @@ Entity identity is scoped to `(repository_id, analysis_profile_id)` and assigned
 
 **Scale/Scope**: v1 consecutive-commit ranges per repository and profile; named functions, methods and classes only; bounded by the existing analysis commit range and the lineage watermark.
 
-**Key design note — entity fingerprint**: Feature 2 stores `ast_fingerprint` / `structural_fingerprint` at file level only; there is no per-entity fingerprint. Lineage derives a deterministic per-entity fingerprint in PHP from stored evidence: entity `kind`, complexity fields (`branch_points`, `max_nesting_depth`, `complexity_value`), and the containing file's `structural_fingerprint`, explicitly excluding name, path and line/column so a move or rename does not change it.
+**Key design note — entity fingerprint**: Feature 2 stores `ast_fingerprint` / `structural_fingerprint` at file level only; there is no per-entity fingerprint. Lineage derives a deterministic per-entity fingerprint in PHP from stored evidence: entity `kind` and complexity fields (`branch_points`, `max_nesting_depth`, `complexity_value`), explicitly excluding name, path and line/column so a move or rename does not change it.
 
 - `shortcut: derived fingerprint omits node-level AST text, so two structurally identical bodies in different files can collide; disambiguate with qualified name + path + position and upgrade to parser-emitted per-entity fingerprints if rename fixtures show false matches.`
 

@@ -1,6 +1,6 @@
 # Local Development Runbook
 
-**Status**: Active (Features 1–4)
+**Status**: Active (Features 1–5)
 **Owner**: Maintainer group
 
 ## Repository layout
@@ -151,6 +151,37 @@ files. Deterministic parser JSONL artifacts are stored at
 
 Run the parser and PHP test suites with `./scripts/test.sh`, and all gates with
 `./scripts/verify.sh --gate all`.
+
+## Feature 3 code lineage commands
+
+Run `app:lineage:run` explicitly after a successful analysis. It does not run
+analysis or change Feature 2 measurements or Feature 4 scheduling, and it is not
+part of the 300 s analysis budget. All commands print JSON.
+
+```bash
+docker compose run --rm php php bin/console app:lineage:run \
+  --repository=<repositoryId-or-canonical-identity>
+
+docker compose run --rm php php bin/console app:lineage:status --repository=<id>
+docker compose run --rm php php bin/console app:lineage:status --repository=<id> --commit=<sha>
+docker compose run --rm php php bin/console app:lineage:status --repository=<id> --entity=<lineageEntityId>
+```
+
+The run walks only unprocessed commits after the lineage watermark, using the
+profile of the analysis watermark. It emits append-only events
+(`created`, `modified`, `moved`, `renamed`, `extracted`, `split`, `merged`,
+`copied`, `deleted`, `unlinked`, `ambiguous`) with evidence type, confidence,
+`rule_version`, source/target identities, paths, fingerprints and candidate
+lists. Ambiguous ties are `probabilistic`; missing evidence is `unknown`
+(confidence `0.0`), never zero or a fabricated parent. Status reports `pending`
+when analysis is ahead of lineage. See ADR-0011.
+
+Configuration is in `backend/config/packages/lineage.yaml`:
+
+| Setting | Env var | Default |
+|---|---|---|
+| Matching rule version | `LINEAGE_RULE_VERSION` | `lineage_rules_v1` |
+| Minimum confidence threshold | `LINEAGE_MATCH_THRESHOLD` | `0.75` |
 
 ## Background re-analysis (Feature 4)
 
