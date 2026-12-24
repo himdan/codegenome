@@ -57,6 +57,7 @@ final class EntityIdentityTest extends LineageTestCase
 
         $entities = $this->connection->fetchAllAssociative('SELECT * FROM lineage_entity ORDER BY id');
         $events = $this->connection->fetchAllAssociative('SELECT * FROM lineage_event ORDER BY id');
+        $watermarks = $this->connection->fetchAllAssociative('SELECT * FROM lineage_watermark ORDER BY id');
         self::assertNotSame([], $events);
 
         $this->connection->executeStatement('TRUNCATE TABLE lineage_event, lineage_entity, lineage_run, lineage_watermark CASCADE');
@@ -64,6 +65,40 @@ final class EntityIdentityTest extends LineageTestCase
 
         self::assertSame($entities, $this->connection->fetchAllAssociative('SELECT * FROM lineage_entity ORDER BY id'));
         self::assertSame($events, $this->connection->fetchAllAssociative('SELECT * FROM lineage_event ORDER BY id'));
+        self::assertSame($watermarks, $this->connection->fetchAllAssociative('SELECT * FROM lineage_watermark ORDER BY id'));
+    }
+
+    public function testIncrementalRunPreservesEntitiesUntouchedAtWatermark(): void
+    {
+        $repo = $this->fixtures->create('lineage-incremental');
+        $this->fixtures->commitSources($repo, [
+            'src/A.php' => "<?php\nfunction alpha(): int { return 1; }\n",
+        ], 'c1');
+        $this->fixtures->commitAll($repo, [
+            'src/A.php' => "<?php\nfunction alpha(): int { return 1; }\n",
+            'src/B.php' => "<?php\nfunction beta(): int { return 2; }\n",
+        ], 'c2');
+
+        $repositoryId = $this->registerAndIngest($repo);
+        $this->analyze($repositoryId);
+        self::assertSame('complete', $this->runLineage($repositoryId)['status']);
+        $originalId = (string) $this->connection->fetchOne("SELECT id FROM lineage_entity WHERE qualified_name = 'alpha'");
+
+        $sha3 = $this->fixtures->commitSources($repo, [
+            'src/A.php' => "<?php\nfunction alpha(int \$x): int { if (\$x > 0) { return 3; } return 1; }\n",
+        ], 'c3');
+        $this->commandTester('app:ingestion:run')->execute(['--repository' => $repositoryId]);
+        $this->analyze($repositoryId);
+        $run2 = $this->runLineage($repositoryId);
+        self::assertSame('complete', $run2['status']);
+
+        $events = $this->lineageStatus($repositoryId, ['--commit' => $sha3])['events'];
+        $modified = $this->findEvent($events, 'alpha', 'modified');
+        self::assertNotNull($modified);
+        self::assertSame($originalId, $modified['source_entity_id']);
+        self::assertSame($originalId, $modified['target_entity_id']);
+        self::assertNotContains('created', array_column($events, 'event_type'));
+        self::assertSame(1, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM lineage_entity WHERE qualified_name = 'alpha'"));
     }
 
     public function testIdentityIsScopedByProfile(): void

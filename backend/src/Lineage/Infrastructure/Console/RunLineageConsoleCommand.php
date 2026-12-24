@@ -33,7 +33,11 @@ final class RunLineageConsoleCommand extends Command
             return Command::INVALID;
         }
 
-        $result = $this->handler->handle($repository);
+        try {
+            $result = $this->handler->handle($repository);
+        } catch (\Throwable) {
+            $result = ['error' => ['category' => 'runtime', 'message' => 'Lineage run failed.']];
+        }
         $output->writeln(json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
         return isset($result['error']) ? Command::FAILURE : Command::SUCCESS;

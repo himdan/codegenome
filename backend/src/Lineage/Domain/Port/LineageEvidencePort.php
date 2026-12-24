@@ -18,6 +18,6 @@ interface LineageEvidencePort
      */
     public function listEntityObservations(string $repositoryId, string $profileId, string $commitSha): array;
 
-    /** @return list<string> paths deleted at or before commitSha (latest change wins) */
-    public function listDeletedPaths(string $repositoryId, string $profileId, string $commitSha): array;
+    /** @return list<string> paths deleted in commitSha */
+    public function listDeletedPaths(string $repositoryId, string $commitSha): array;
 }

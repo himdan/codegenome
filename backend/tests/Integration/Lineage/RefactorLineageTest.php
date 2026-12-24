@@ -110,6 +110,7 @@ final class RefactorLineageTest extends LineageTestCase
         self::assertSame('small', $extracted['target_qualified_name']);
         self::assertSame('inferred', $extracted['evidence_type']);
         self::assertSame(0.75, $extracted['confidence']);
+        self::assertNotContains('deleted', array_column($events, 'event_type'));
     }
 
     public function testCopyIsRecorded(): void

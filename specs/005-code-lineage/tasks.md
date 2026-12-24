@@ -6,7 +6,7 @@
 ## Phase 1: Setup
 
 - [x] T001 Add migration `backend/migrations/Version202612180005CreateLineageSchema.php` with `lineage_entity`, `lineage_event`, `lineage_run`, `lineage_watermark` tables and identity/uniqueness indexes
-- [x] T002 Add domain values under `backend/src/Lineage/Domain/Value/` for `LineageEventType` (created, modified, moved, renamed, extracted, split, merged, copied, deleted, unlinked, ambiguous), `EvidenceType` and `LineageRuleVersion`
+- [x] T002 Add domain values under `backend/src/Lineage/Domain/Value/` for `LineageEventType` (created, modified, moved, renamed, extracted, split, merged, copied, deleted, unlinked, ambiguous), `EvidenceType`
 - [x] T003 Add domain ports `backend/src/Lineage/Domain/Port/LineageEvidencePort.php` and `LineageStorePort.php`
 - [x] T004 Add `backend/config/packages/lineage.yaml` (weights, thresholds, rule version) and bind ports in `backend/config/services.yaml`
 

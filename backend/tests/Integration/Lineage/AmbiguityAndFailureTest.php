@@ -130,4 +130,96 @@ final class AmbiguityAndFailureTest extends LineageTestCase
         self::assertNotContains('moved', $types);
         self::assertNotContains('renamed', $types);
     }
+
+    public function testUnlinkedEventCountIsReported(): void
+    {
+        $repo = $this->fixtures->create('lineage-unlinked-count');
+        $this->fixtures->commitSources($repo, [
+            'src/A.php' => "<?php\nfunction alpha(int \$x): int { if (\$x > 0) { return 1; } return 0; }\n",
+        ], 'c1');
+        $sha2 = $this->fixtures->moveAndReplace($repo, 'src/A.php', 'src/B.php', "<?php\nfunction beta(int \$x): int { if (\$x > 0) { return 1; } if (\$x < 0) { return -1; } return 0; }\n", 'replace');
+
+        $repositoryId = $this->registerAndIngest($repo);
+        $this->analyze($repositoryId);
+        $run = $this->runLineage($repositoryId);
+
+        $events = $this->lineageStatus($repositoryId, ['--commit' => $sha2])['events'];
+        $unlinked = array_values(array_filter($events, static fn (array $e): bool => $e['event_type'] === 'unlinked'));
+        self::assertNotEmpty($unlinked);
+        self::assertSame(count($unlinked), $run['unlinked_events']);
+        self::assertSame('unknown', $unlinked[0]['evidence_type']);
+        self::assertSame(0.0, (float) $unlinked[0]['confidence']);
+    }
+
+    public function testDuplicateRunIsReportedAsConflict(): void
+    {
+        $repo = $this->fixtures->create('lineage-conflict');
+        $this->fixtures->commitSources($repo, [
+            'src/A.php' => "<?php\nfunction alpha(): int { return 1; }\n",
+        ], 'c1');
+        $repositoryId = $this->registerAndIngest($repo);
+        $this->analyze($repositoryId);
+        self::assertSame('complete', $this->runLineage($repositoryId)['status']);
+
+        $this->connection->executeStatement('DELETE FROM lineage_watermark');
+        $result = $this->runLineage($repositoryId);
+        self::assertSame('conflict', $result['error']['category']);
+    }
+
+    public function testInterruptedRunDoesNotBlockRetry(): void
+    {
+        $repo = $this->fixtures->create('lineage-interrupted');
+        $this->fixtures->commitSources($repo, [
+            'src/A.php' => "<?php\nfunction alpha(): int { return 1; }\n",
+        ], 'c1');
+        $repositoryId = $this->registerAndIngest($repo);
+        $this->analyze($repositoryId);
+
+        $this->connection->executeStatement("CREATE FUNCTION fail_lineage_event() RETURNS trigger AS \$\$ BEGIN RAISE EXCEPTION 'boom'; END; \$\$ LANGUAGE plpgsql");
+        $this->connection->executeStatement('CREATE TRIGGER fail_lineage_event BEFORE INSERT ON lineage_event FOR EACH ROW EXECUTE FUNCTION fail_lineage_event()');
+        self::assertSame('runtime', $this->runLineage($repositoryId)['error']['category']);
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM lineage_run'));
+
+        $this->connection->executeStatement('DROP TRIGGER fail_lineage_event ON lineage_event');
+        $this->connection->executeStatement('DROP FUNCTION fail_lineage_event()');
+        self::assertSame('complete', $this->runLineage($repositoryId)['status']);
+    }
+
+    public function testLineageUsesLatestAnalysisRunCommitMetadata(): void
+    {
+        $repo = $this->fixtures->create('lineage-latest-run');
+        $this->fixtures->commitSources($repo, [
+            'src/A.php' => "<?php\nfunction alpha(): int { return 1; }\n",
+        ], 'c1');
+        $repositoryId = $this->registerAndIngest($repo);
+        $this->analyze($repositoryId);
+        $this->connection->executeStatement("UPDATE analysis_run SET created_at = '2020-01-01 00:00:00+00'");
+        $this->analyze($repositoryId, ['--mode' => 'full']);
+
+        $latestRunId = (string) $this->connection->fetchOne(
+            'SELECT ac.analysis_run_id FROM analysis_commit ac JOIN analysis_run ar ON ar.id = ac.analysis_run_id ORDER BY ar.created_at DESC LIMIT 1',
+        );
+        $adapter = new \App\Lineage\Infrastructure\Analysis\AnalysisEvidenceAdapter($this->connection);
+        $profileId = (string) $this->connection->fetchOne('SELECT id FROM analysis_profile LIMIT 1');
+        $commits = $adapter->listAnalyzedCommits($repositoryId, $profileId);
+
+        self::assertCount(1, $commits);
+        self::assertSame($latestRunId, (string) $commits[0]['analysis_run_id']);
+    }
+
+    public function testFullReanalysisDoesNotDuplicateLineageRecords(): void
+    {
+        $repo = $this->fixtures->create('lineage-reanalyze');
+        $this->fixtures->commitSources($repo, [
+            'src/A.php' => "<?php\nfunction alpha(): int { return 1; }\n",
+        ], 'c1');
+        $repositoryId = $this->registerAndIngest($repo);
+        $this->analyze($repositoryId);
+        $this->analyze($repositoryId, ['--mode' => 'full']);
+
+        $run = $this->runLineage($repositoryId);
+        self::assertSame('complete', $run['status']);
+        self::assertSame(1, $run['commits_scanned']);
+        self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM lineage_entity'));
+    }
 }

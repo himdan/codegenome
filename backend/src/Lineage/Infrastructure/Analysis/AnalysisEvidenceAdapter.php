@@ -37,7 +37,8 @@ final class AnalysisEvidenceAdapter implements LineageEvidencePort
              FROM analysis_commit ac
              JOIN analysis_run ar ON ar.id = ac.analysis_run_id
              LEFT JOIN commit_evidence ce ON ce.repository_id = ac.repository_id AND ce.commit_sha = ac.commit_sha
-             WHERE ac.repository_id = :repository_id AND ar.profile_id = :profile_id',
+             WHERE ac.repository_id = :repository_id AND ar.profile_id = :profile_id
+             ORDER BY ar.created_at DESC, ar.id DESC',
             ['repository_id' => $repositoryId, 'profile_id' => $profileId],
         );
 
@@ -54,7 +55,11 @@ final class AnalysisEvidenceAdapter implements LineageEvidencePort
     {
         $bySha = [];
         foreach ($rows as $row) {
-            $bySha[(string) $row['commit_sha']] = $row;
+            $sha = (string) $row['commit_sha'];
+            if (isset($bySha[$sha])) {
+                continue; // first row is the newest analysis run (rows arrive DESC)
+            }
+            $bySha[$sha] = $row;
         }
         $remaining = $bySha;
         $ordered = [];
@@ -103,9 +108,16 @@ final class AnalysisEvidenceAdapter implements LineageEvidencePort
              JOIN file_analysis fa ON fa.id = se.file_analysis_id
              JOIN analysis_commit_file acf ON acf.file_analysis_id = fa.id
              JOIN analysis_commit ac ON ac.id = acf.analysis_commit_id
+             JOIN analysis_run ar ON ar.id = ac.analysis_run_id
              WHERE ac.repository_id = :repository_id
-               AND fa.profile_id = :profile_id
+               AND ar.profile_id = :profile_id
                AND ac.commit_sha = :commit_sha
+               AND ac.analysis_run_id = (
+                   SELECT ac2.analysis_run_id FROM analysis_commit ac2
+                   JOIN analysis_run ar2 ON ar2.id = ac2.analysis_run_id
+                   WHERE ac2.repository_id = ac.repository_id AND ac2.commit_sha = ac.commit_sha AND ar2.profile_id = ar.profile_id
+                   ORDER BY ar2.created_at DESC, ar2.id DESC LIMIT 1
+               )
                AND fa.status = 'analyzed'
                AND fa.entity_status = 'extracted'
                AND se.kind IN ('function','method','class','interface','trait','enum')
@@ -118,7 +130,7 @@ final class AnalysisEvidenceAdapter implements LineageEvidencePort
     }
 
     /** @return list<string> */
-    public function listDeletedPaths(string $repositoryId, string $profileId, string $commitSha): array
+    public function listDeletedPaths(string $repositoryId, string $commitSha): array
     {
         $rows = $this->connection->fetchAllAssociative(
             "SELECT DISTINCT fce.old_path AS path

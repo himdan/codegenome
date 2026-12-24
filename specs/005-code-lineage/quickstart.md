@@ -35,21 +35,25 @@ PostgreSQL CLIs).
 
 | Command | Result |
 |---|---|
-| `./scripts/verify.sh --gate all` | Passed: docs/ADR check OK (including ADR-0011), PHP-CS-Fixer 0/121 fixable, PHPStan no errors, parser unittest 6/6 OK, PHPUnit 87 tests / 553 assertions OK (1 PHPUnit deprecation). |
-| `docker compose run --rm -e DATABASE_URL='pgsql://codegenome:codegenome@postgres:5432/codegenome_test?serverVersion=16&charset=utf8' -u "$(id -u):$(id -g)" php php vendor/bin/phpunit --testsuite integration --filter 'Lineage'` | 12 tests / 76 assertions OK. |
+| `./scripts/verify.sh --gate all` | Passed: docs/ADR check OK (including ADR-0011), PHP-CS-Fixer 0/121 fixable, PHPStan no errors, parser unittest 6/6 OK, PHPUnit 93 tests / 582 assertions OK (1 PHPUnit deprecation). |
+| `docker compose run --rm -e DATABASE_URL='pgsql://codegenome:codegenome@postgres:5432/codegenome_test?serverVersion=16&charset=utf8' -u "$(id -u):$(id -g)" php php vendor/bin/phpunit --testsuite integration --filter 'Lineage'` | 18 tests / 105 assertions OK. |
 
 ### Integration coverage
 
-- `EntityIdentityTest`: stable identity across commits, `modified`/`created`
-  events, deterministic replay with byte-identical `lineage_entity` and
-  `lineage_event` rows after a full lineage reset, zero cross-profile links.
+- `EntityIdentityTest`: stable identity across commits (including incremental
+  runs where entities were untouched at the watermark), `modified`/`created`
+  events, deterministic replay with byte-identical `lineage_entity`,
+  `lineage_event` and `lineage_watermark` rows after a full lineage reset, zero
+  cross-profile links.
 - `RefactorLineageTest`: move and rename (no `created`), move-only, split and
-  merge, copy; all links carry source/target ids, paths, fingerprints, rule
-  version and evidence type.
+  merge, extraction (no conflicting `deleted`), copy; all links carry
+  source/target ids, paths, fingerprints, rule version and evidence type.
 - `AmbiguityAndFailureTest`: tied candidates reported as `ambiguous` with all
-  candidates (`probabilistic`), `unlinked`/`unknown` with confidence `0.0`,
-  precondition error without analysis, `pending` status when analysis is ahead
-  of lineage.
+  candidates (`probabilistic`), `unlinked`/`unknown` with confidence `0.0` and
+  `unlinked_events` count, full re-analysis without duplicate records,
+  duplicate run conflict, retry after an interrupted run, commit metadata from
+  the latest analysis run, precondition error without analysis, `pending` status
+  when analysis is ahead of lineage.
 
 Artifacts: `lineage_entity`, `lineage_event`, `lineage_run` and
 `lineage_watermark` tables; console output from `app:lineage:status` exposes

@@ -34,8 +34,11 @@ budget.
    consecutive analyzed commits only. Events are append-only and carry event
    type, evidence type (`observed`/`inferred`/`probabilistic`/`unknown`),
    confidence, `rule_version`, source/target entity ids, commits, paths,
-   fingerprints, profile and candidate lists. A `lineage_watermark` bounds
-   re-runs to unprocessed commits.
+   fingerprints, profile and candidate lists. `lineage_entity.deleted_commit_sha`
+   records when an entity disappears so later incremental runs still see all
+   still-active entities of the profile. A `lineage_watermark` bounds re-runs to
+   unprocessed commits; run IDs are deterministic and `ON CONFLICT DO NOTHING`
+   prevents duplicate concurrent runs.
 3. Derive a per-entity fingerprint deterministically in PHP from stored Feature 2
    evidence (`kind`, `branch_points`, `max_nesting_depth`, `complexity_value`),
    explicitly excluding qualified name, path and line/column so that moves and

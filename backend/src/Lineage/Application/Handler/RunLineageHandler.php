@@ -43,13 +43,18 @@ final class RunLineageHandler
 
         $lineageWatermark = $this->store->findLineageWatermark($repositoryId, $profileId);
         $startIndex = 0;
+        $watermarkFound = $lineageWatermark === null;
         if ($lineageWatermark !== null) {
             $watermarkSha = (string) $lineageWatermark['last_commit_sha'];
             foreach ($commits as $index => $commit) {
                 if ((string) $commit['commit_sha'] === $watermarkSha) {
                     $startIndex = $index + 1;
+                    $watermarkFound = true;
                     break;
                 }
+            }
+            if (!$watermarkFound) {
+                return ['error' => ['category' => 'precondition', 'message' => 'Lineage watermark commit is not in analyzed evidence; re-analysis changed the commit history.']];
             }
         }
 
@@ -68,199 +73,199 @@ final class RunLineageHandler
 
         $fromSha = (string) $commits[$startIndex]['commit_sha'];
         $toSha = (string) $commits[count($commits) - 1]['commit_sha'];
-        $runId = $this->runId($repositoryId, $profileId, $fromSha, $toSha);
+        $runId = $this->id('lr', $repositoryId, $profileId, $this->ruleVersion, $fromSha, $toSha);
         $now = new \DateTimeImmutable();
-        $this->store->createRun([
-            'id' => $runId,
-            'repository_id' => $repositoryId,
-            'profile_id' => $profileId,
-            'rule_version' => $this->ruleVersion,
-            'status' => 'running',
-            'from_commit_sha' => $fromSha,
-            'to_commit_sha' => $toSha,
-        ], $now);
 
-        try {
-            $result = $this->store->transactional(function () use ($repositoryId, $profileId, $commits, $startIndex, $runId, $lineageWatermark): array {
-                $commitsScanned = 0;
-                $entitiesSeen = 0;
-                $eventsCreated = 0;
-                $ambiguousEvents = 0;
-                $unlinkedEvents = 0;
-                $active = [];
-                $lastCommitSha = null;
+        $result = $this->store->transactional(function () use ($repositoryId, $profileId, $commits, $startIndex, $runId, $lineageWatermark, $now, $fromSha, $toSha): array {
+            if (!$this->store->createRun([
+                'id' => $runId,
+                'repository_id' => $repositoryId,
+                'profile_id' => $profileId,
+                'rule_version' => $this->ruleVersion,
+                'status' => 'running',
+                'from_commit_sha' => $fromSha,
+                'to_commit_sha' => $toSha,
+            ], $now)) {
+                return ['error' => ['category' => 'conflict', 'message' => 'A lineage run for this commit range is already in progress or complete.']];
+            }
 
-                if ($lineageWatermark !== null) {
-                    foreach ($this->store->listActiveEntities($repositoryId, $profileId, (string) $lineageWatermark['last_commit_sha']) as $entity) {
-                        $active[(string) $entity['id']] = $entity;
+            $commitsScanned = 0;
+            $entitiesSeen = 0;
+            $eventsCreated = 0;
+            $ambiguousEvents = 0;
+            $unlinkedEvents = 0;
+            $active = [];
+            $lastCommitSha = null;
+
+            if ($lineageWatermark !== null) {
+                foreach ($this->store->listActiveEntities($repositoryId, $profileId) as $entity) {
+                    $active[(string) $entity['id']] = $entity;
+                }
+            }
+
+            for ($i = $startIndex, $n = count($commits); $i < $n; $i++) {
+                $commit = $commits[$i];
+                $commitSha = (string) $commit['commit_sha'];
+                $parentSha = isset($commit['parent_sha']) ? (string) $commit['parent_sha'] : null;
+                $commitTime = $this->commitTime($commit);
+                $eventOrdinal = 0;
+                $observations = $this->evidence->listEntityObservations($repositoryId, $profileId, $commitSha);
+                $entitiesSeen += count($observations);
+
+                $changedPaths = [];
+                foreach ($observations as $o) {
+                    $changedPaths[(string) $o['path']] = true;
+                }
+                foreach ($this->evidence->listDeletedPaths($repositoryId, $commitSha) as $p) {
+                    $changedPaths[$p] = true;
+                }
+
+                $unmatched = [];
+                foreach ($active as $id => $entity) {
+                    if (isset($changedPaths[(string) $entity['path']])) {
+                        $unmatched[$id] = $entity;
                     }
                 }
 
-                for ($i = $startIndex, $n = count($commits); $i < $n; $i++) {
-                    $commit = $commits[$i];
-                    $commitSha = (string) $commit['commit_sha'];
-                    $parentSha = isset($commit['parent_sha']) ? (string) $commit['parent_sha'] : null;
-                    $commitTime = $this->commitTime($commit);
-                    $eventOrdinal = 0;
-                    $observations = $this->evidence->listEntityObservations($repositoryId, $profileId, $commitSha);
-                    $entitiesSeen += count($observations);
+                $activeBeforeCommit = $active;
+                $isFirstEver = $lineageWatermark === null && $i === $startIndex && $activeBeforeCommit === [];
+                $consumedSourceIds = [];
+                $createdObservations = [];
+                $structuralPlan = $this->planStructuralEvents($observations, $unmatched);
 
-                    $changedPaths = [];
-                    foreach ($observations as $o) {
-                        $changedPaths[(string) $o['path']] = true;
-                    }
-                    foreach ($this->evidence->listDeletedPaths($repositoryId, $profileId, $commitSha) as $p) {
-                        $changedPaths[$p] = true;
-                    }
+                foreach ($observations as $observationIndex => $observation) {
+                    $fingerprint = $this->resolver->entityFingerprint($observation);
+                    $nowInner = $commitTime;
 
-                    $unmatched = [];
-                    foreach ($active as $id => $entity) {
-                        if (isset($changedPaths[(string) $entity['path']])) {
-                            $unmatched[$id] = $entity;
-                        }
-                    }
-
-                    $activeBeforeCommit = $active;
-                    $isFirstEver = $lineageWatermark === null && $i === $startIndex && $activeBeforeCommit === [];
-                    $consumedSourceIds = [];
-                    $createdObservations = [];
-                    $structuralPlan = $this->planStructuralEvents($observations, $unmatched);
-
-                    foreach ($observations as $observationIndex => $observation) {
-                        $fingerprint = $this->resolver->entityFingerprint($observation);
-                        $nowInner = $commitTime;
-
-                        if (isset($structuralPlan[$observationIndex])) {
-                            $plan = $structuralPlan[$observationIndex];
-                            $targetEntityId = $this->entityId($repositoryId, $profileId, $commitSha, $observation);
-                            $this->store->insertEntity([
-                                'id' => $targetEntityId, 'repository_id' => $repositoryId, 'profile_id' => $profileId,
-                                'kind' => (string) $observation['kind'], 'first_seen_commit_sha' => $commitSha, 'last_seen_commit_sha' => $commitSha,
-                                'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'],
-                                'entity_fingerprint' => $fingerprint, 'created_at' => $nowInner->format('Y-m-d H:i:sP'), 'updated_at' => $nowInner->format('Y-m-d H:i:sP'),
-                            ]);
-                            $active[$targetEntityId] = ['id' => $targetEntityId, 'kind' => (string) $observation['kind'], 'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'], 'entity_fingerprint' => $fingerprint, 'last_seen_commit_sha' => $commitSha];
-                            foreach ($plan['sources'] as $source) {
-                                $sourceId = (string) $source['id'];
-                                $consumedSourceIds[$sourceId] = true;
-                                unset($unmatched[$sourceId]);
-                                $this->store->insertEvent($this->eventRowWithSource($this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++), $runId, $repositoryId, $profileId, $commitSha, $parentSha, $plan['type'], EvidenceType::Inferred, $plan['confidence'], $this->resolver->ruleVersion(), $source, $targetEntityId, $observation, $fingerprint, $plan['candidates'], $nowInner));
-                                $eventsCreated++;
-                            }
-                            continue;
-                        }
-
-                        $copySource = $this->findCopySource($observation, $fingerprint, $activeBeforeCommit, $unmatched);
-                        if ($copySource !== null) {
-                            $entityId = $this->entityId($repositoryId, $profileId, $commitSha, $observation);
-                            $this->store->insertEntity([
-                                'id' => $entityId, 'repository_id' => $repositoryId, 'profile_id' => $profileId,
-                                'kind' => (string) $observation['kind'], 'first_seen_commit_sha' => $commitSha, 'last_seen_commit_sha' => $commitSha,
-                                'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'],
-                                'entity_fingerprint' => $fingerprint, 'created_at' => $nowInner->format('Y-m-d H:i:sP'), 'updated_at' => $nowInner->format('Y-m-d H:i:sP'),
-                            ]);
-                            $active[$entityId] = ['id' => $entityId, 'kind' => (string) $observation['kind'], 'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'], 'entity_fingerprint' => $fingerprint, 'last_seen_commit_sha' => $commitSha];
-                            $this->store->insertEvent($this->eventRowWithSource($this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++), $runId, $repositoryId, $profileId, $commitSha, $parentSha, LineageEventType::Copied, EvidenceType::Observed, 1.0, $this->resolver->ruleVersion(), $copySource, $entityId, $observation, $fingerprint, [$this->candidateFromEntity($copySource)], $nowInner));
-                            $eventsCreated++;
-                            continue;
-                        }
-
-                        $resolution = $this->resolver->resolve($observation, array_values($unmatched));
-
-                        if ($resolution['ambiguous']) {
-                            $targetEntityId = $this->entityId($repositoryId, $profileId, $commitSha, $observation);
-                            $this->store->insertEntity([
-                                'id' => $targetEntityId, 'repository_id' => $repositoryId, 'profile_id' => $profileId,
-                                'kind' => (string) $observation['kind'], 'first_seen_commit_sha' => $commitSha, 'last_seen_commit_sha' => $commitSha,
-                                'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'],
-                                'entity_fingerprint' => $fingerprint, 'created_at' => $nowInner->format('Y-m-d H:i:sP'), 'updated_at' => $nowInner->format('Y-m-d H:i:sP'),
-                            ]);
-                            $active[$targetEntityId] = ['id' => $targetEntityId, 'kind' => (string) $observation['kind'], 'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'], 'entity_fingerprint' => $fingerprint, 'last_seen_commit_sha' => $commitSha];
-                            $this->store->insertEvent($this->eventRow($this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++), $runId, $repositoryId, $profileId, $commitSha, $parentSha, LineageEventType::Ambiguous, EvidenceType::Probabilistic, (float) $resolution['confidence'], $this->resolver->ruleVersion(), null, $targetEntityId, $observation, $fingerprint, $resolution['candidates'], $nowInner));
-                            $eventsCreated++;
-                            $ambiguousEvents++;
-                            continue;
-                        }
-
-                        if ($resolution['match'] === null) {
-                            $entityId = $this->entityId($repositoryId, $profileId, $commitSha, $observation);
-                            $this->store->insertEntity([
-                                'id' => $entityId, 'repository_id' => $repositoryId, 'profile_id' => $profileId,
-                                'kind' => (string) $observation['kind'], 'first_seen_commit_sha' => $commitSha, 'last_seen_commit_sha' => $commitSha,
-                                'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'],
-                                'entity_fingerprint' => $fingerprint, 'created_at' => $nowInner->format('Y-m-d H:i:sP'), 'updated_at' => $nowInner->format('Y-m-d H:i:sP'),
-                            ]);
-                            $active[$entityId] = ['id' => $entityId, 'kind' => (string) $observation['kind'], 'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'], 'entity_fingerprint' => $fingerprint, 'last_seen_commit_sha' => $commitSha];
-                            $createdObservations[] = ['observation' => $observation, 'fingerprint' => $fingerprint, 'entity_id' => $entityId];
-                            continue;
-                        }
-
-                        $match = $resolution['match'];
-                        $entityId = (string) $match['entity_id'];
-                        unset($unmatched[$entityId]);
-                        $this->store->advanceEntity($entityId, $commitSha, (string) $observation['path'], (string) $observation['qualified_name'], $fingerprint, $nowInner);
-                        $active[$entityId] = ['id' => $entityId, 'kind' => (string) $observation['kind'], 'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'], 'entity_fingerprint' => $fingerprint, 'last_seen_commit_sha' => $commitSha];
-                        $source = ['id' => $entityId, 'path' => $match['path'], 'qualified_name' => $match['qualified_name'], 'entity_fingerprint' => $match['entity_fingerprint'], 'kind' => $match['kind']];
-                        $this->store->insertEvent($this->eventRowWithSource($this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++), $runId, $repositoryId, $profileId, $commitSha, $parentSha, $resolution['type'], $resolution['evidence'], (float) $resolution['confidence'], $this->resolver->ruleVersion(), $source, $entityId, $observation, $fingerprint, $resolution['candidates'], $nowInner));
-                        $eventsCreated++;
-                    }
-
-                    $eventsCreated += $this->resolveStructuralEvents($createdObservations, array_values($unmatched), $runId, $repositoryId, $profileId, $commitSha, $parentSha, $isFirstEver, $commitTime, $eventOrdinal);
-
-                    foreach ($unmatched as $entityId => $entity) {
-                        unset($active[$entityId]);
-                        if (isset($consumedSourceIds[$entityId])) {
-                            continue;
-                        }
-                        $nowInner = $commitTime;
-                        $this->store->insertEvent([
-                            'id' => $this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++),
-                            'lineage_run_id' => $runId,
-                            'repository_id' => $repositoryId,
-                            'profile_id' => $profileId,
-                            'commit_sha' => $commitSha,
-                            'parent_commit_sha' => $parentSha,
-                            'event_type' => LineageEventType::Deleted->value,
-                            'evidence_type' => EvidenceType::Observed->value,
-                            'confidence' => '1.000',
-                            'rule_version' => $this->resolver->ruleVersion(),
-                            'source_entity_id' => $entityId,
-                            'target_entity_id' => null,
-                            'source_path' => (string) $entity['path'],
-                            'target_path' => null,
-                            'source_qualified_name' => (string) $entity['qualified_name'],
-                            'target_qualified_name' => null,
-                            'source_fingerprint' => (string) $entity['entity_fingerprint'],
-                            'target_fingerprint' => null,
-                            'candidates' => null,
-                            'created_at' => $nowInner->format('Y-m-d H:i:sP'),
+                    if (isset($structuralPlan[$observationIndex])) {
+                        $plan = $structuralPlan[$observationIndex];
+                        $targetEntityId = $this->entityId($repositoryId, $profileId, $commitSha, $observation);
+                        $this->store->insertEntity([
+                            'id' => $targetEntityId, 'repository_id' => $repositoryId, 'profile_id' => $profileId,
+                            'kind' => (string) $observation['kind'], 'first_seen_commit_sha' => $commitSha, 'last_seen_commit_sha' => $commitSha,
+                            'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'],
+                            'entity_fingerprint' => $fingerprint, 'created_at' => $nowInner->format('Y-m-d H:i:sP'), 'updated_at' => $nowInner->format('Y-m-d H:i:sP'),
                         ]);
-                        $eventsCreated++;
+                        $active[$targetEntityId] = ['id' => $targetEntityId, 'kind' => (string) $observation['kind'], 'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'], 'entity_fingerprint' => $fingerprint, 'last_seen_commit_sha' => $commitSha];
+                        foreach ($plan['sources'] as $source) {
+                            $sourceId = (string) $source['id'];
+                            $consumedSourceIds[$sourceId] = true;
+                            unset($unmatched[$sourceId]);
+                            $this->store->insertEvent($this->eventRowWithSource($this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++), $runId, $repositoryId, $profileId, $commitSha, $parentSha, $plan['type'], EvidenceType::Inferred, $plan['confidence'], $this->resolver->ruleVersion(), $source, $targetEntityId, $observation, $fingerprint, $plan['candidates'], $nowInner));
+                            $eventsCreated++;
+                        }
+                        continue;
                     }
 
-                    $lastCommitSha = $commitSha;
-                    $commitsScanned++;
+                    $copySource = $this->findCopySource($observation, $fingerprint, $activeBeforeCommit, $unmatched);
+                    if ($copySource !== null) {
+                        $entityId = $this->entityId($repositoryId, $profileId, $commitSha, $observation);
+                        $this->store->insertEntity([
+                            'id' => $entityId, 'repository_id' => $repositoryId, 'profile_id' => $profileId,
+                            'kind' => (string) $observation['kind'], 'first_seen_commit_sha' => $commitSha, 'last_seen_commit_sha' => $commitSha,
+                            'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'],
+                            'entity_fingerprint' => $fingerprint, 'created_at' => $nowInner->format('Y-m-d H:i:sP'), 'updated_at' => $nowInner->format('Y-m-d H:i:sP'),
+                        ]);
+                        $active[$entityId] = ['id' => $entityId, 'kind' => (string) $observation['kind'], 'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'], 'entity_fingerprint' => $fingerprint, 'last_seen_commit_sha' => $commitSha];
+                        $this->store->insertEvent($this->eventRowWithSource($this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++), $runId, $repositoryId, $profileId, $commitSha, $parentSha, LineageEventType::Copied, EvidenceType::Observed, 1.0, $this->resolver->ruleVersion(), $copySource, $entityId, $observation, $fingerprint, [$this->candidateFromEntity($copySource)], $nowInner));
+                        $eventsCreated++;
+                        continue;
+                    }
+
+                    $resolution = $this->resolver->resolve($observation, array_values($unmatched));
+
+                    if ($resolution['ambiguous']) {
+                        $targetEntityId = $this->entityId($repositoryId, $profileId, $commitSha, $observation);
+                        $this->store->insertEntity([
+                            'id' => $targetEntityId, 'repository_id' => $repositoryId, 'profile_id' => $profileId,
+                            'kind' => (string) $observation['kind'], 'first_seen_commit_sha' => $commitSha, 'last_seen_commit_sha' => $commitSha,
+                            'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'],
+                            'entity_fingerprint' => $fingerprint, 'created_at' => $nowInner->format('Y-m-d H:i:sP'), 'updated_at' => $nowInner->format('Y-m-d H:i:sP'),
+                        ]);
+                        $active[$targetEntityId] = ['id' => $targetEntityId, 'kind' => (string) $observation['kind'], 'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'], 'entity_fingerprint' => $fingerprint, 'last_seen_commit_sha' => $commitSha];
+                        $this->store->insertEvent($this->eventRow($this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++), $runId, $repositoryId, $profileId, $commitSha, $parentSha, LineageEventType::Ambiguous, EvidenceType::Probabilistic, (float) $resolution['confidence'], $this->resolver->ruleVersion(), null, $targetEntityId, $observation, $fingerprint, $resolution['candidates'], $nowInner));
+                        $eventsCreated++;
+                        $ambiguousEvents++;
+                        continue;
+                    }
+
+                    if ($resolution['match'] === null) {
+                        $entityId = $this->entityId($repositoryId, $profileId, $commitSha, $observation);
+                        $this->store->insertEntity([
+                            'id' => $entityId, 'repository_id' => $repositoryId, 'profile_id' => $profileId,
+                            'kind' => (string) $observation['kind'], 'first_seen_commit_sha' => $commitSha, 'last_seen_commit_sha' => $commitSha,
+                            'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'],
+                            'entity_fingerprint' => $fingerprint, 'created_at' => $nowInner->format('Y-m-d H:i:sP'), 'updated_at' => $nowInner->format('Y-m-d H:i:sP'),
+                        ]);
+                        $active[$entityId] = ['id' => $entityId, 'kind' => (string) $observation['kind'], 'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'], 'entity_fingerprint' => $fingerprint, 'last_seen_commit_sha' => $commitSha];
+                        $createdObservations[] = ['observation' => $observation, 'fingerprint' => $fingerprint, 'entity_id' => $entityId];
+                        continue;
+                    }
+
+                    $match = $resolution['match'];
+                    $entityId = (string) $match['entity_id'];
+                    unset($unmatched[$entityId]);
+                    $this->store->advanceEntity($entityId, $commitSha, (string) $observation['path'], (string) $observation['qualified_name'], $fingerprint, $nowInner);
+                    $active[$entityId] = ['id' => $entityId, 'kind' => (string) $observation['kind'], 'path' => (string) $observation['path'], 'qualified_name' => (string) $observation['qualified_name'], 'entity_fingerprint' => $fingerprint, 'last_seen_commit_sha' => $commitSha];
+                    $source = ['id' => $entityId, 'path' => $match['path'], 'qualified_name' => $match['qualified_name'], 'entity_fingerprint' => $match['entity_fingerprint'], 'kind' => $match['kind']];
+                    $this->store->insertEvent($this->eventRowWithSource($this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++), $runId, $repositoryId, $profileId, $commitSha, $parentSha, $resolution['type'], $resolution['evidence'], (float) $resolution['confidence'], $this->resolver->ruleVersion(), $source, $entityId, $observation, $fingerprint, $resolution['candidates'], $nowInner));
+                    $eventsCreated++;
                 }
 
-                if ($lastCommitSha !== null) {
-                    $this->store->upsertWatermark($repositoryId, $profileId, $lastCommitSha, $runId, $commitTime);
+                $eventsCreated += $this->resolveStructuralEvents($createdObservations, array_values($unmatched), $runId, $repositoryId, $profileId, $commitSha, $parentSha, $isFirstEver, $commitTime, $eventOrdinal, $consumedSourceIds, $unlinkedEvents);
+
+                foreach ($unmatched as $entityId => $entity) {
+                    unset($active[$entityId]);
+                    if (isset($consumedSourceIds[$entityId])) {
+                        continue;
+                    }
+                    $nowInner = $commitTime;
+                    $this->store->markEntityDeleted($entityId, $commitSha);
+                    $this->store->insertEvent([
+                        'id' => $this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++),
+                        'lineage_run_id' => $runId,
+                        'repository_id' => $repositoryId,
+                        'profile_id' => $profileId,
+                        'commit_sha' => $commitSha,
+                        'parent_commit_sha' => $parentSha,
+                        'event_type' => LineageEventType::Deleted->value,
+                        'evidence_type' => EvidenceType::Observed->value,
+                        'confidence' => '1.000',
+                        'rule_version' => $this->resolver->ruleVersion(),
+                        'source_entity_id' => $entityId,
+                        'target_entity_id' => null,
+                        'source_path' => (string) $entity['path'],
+                        'target_path' => null,
+                        'source_qualified_name' => (string) $entity['qualified_name'],
+                        'target_qualified_name' => null,
+                        'source_fingerprint' => (string) $entity['entity_fingerprint'],
+                        'target_fingerprint' => null,
+                        'candidates' => null,
+                        'created_at' => $nowInner->format('Y-m-d H:i:sP'),
+                    ]);
+                    $eventsCreated++;
                 }
 
-                return [
-                    'commits_scanned' => $commitsScanned,
-                    'entities_seen' => $entitiesSeen,
-                    'events_created' => $eventsCreated,
-                    'ambiguous_events' => $ambiguousEvents,
-                    'unlinked_events' => $unlinkedEvents,
-                    'last_commit_sha' => $lastCommitSha,
-                ];
-            });
-        } catch (\Throwable $e) {
-            $this->store->finishRun($runId, 'failed', [
-                'error_category' => 'runtime',
-                'safe_error_message' => 'Lineage run failed.',
-            ], new \DateTimeImmutable());
-            throw $e;
+                $lastCommitSha = $commitSha;
+                $commitsScanned++;
+            }
+
+            if ($lastCommitSha !== null) {
+                $this->store->upsertWatermark($repositoryId, $profileId, $lastCommitSha, $runId, $commitTime);
+            }
+
+            return [
+                'commits_scanned' => $commitsScanned,
+                'entities_seen' => $entitiesSeen,
+                'events_created' => $eventsCreated,
+                'ambiguous_events' => $ambiguousEvents,
+                'unlinked_events' => $unlinkedEvents,
+                'last_commit_sha' => $lastCommitSha,
+            ];
+        });
+
+        if (isset($result['error'])) {
+            return $result;
         }
 
         $this->store->finishRun($runId, 'complete', [
@@ -367,8 +372,9 @@ final class RunLineageHandler
     /**
      * @param list<array{observation:array<string,mixed>,fingerprint:string,entity_id:string}> $created
      * @param list<array<string,mixed>> $unmatched
+     * @param array<string,bool> $consumedSourceIds
      */
-    private function resolveStructuralEvents(array $created, array $unmatched, string $runId, string $repositoryId, string $profileId, string $commitSha, ?string $parentSha, bool $isFirstEver, \DateTimeImmutable $commitTime, int &$eventOrdinal): int
+    private function resolveStructuralEvents(array $created, array $unmatched, string $runId, string $repositoryId, string $profileId, string $commitSha, ?string $parentSha, bool $isFirstEver, \DateTimeImmutable $commitTime, int &$eventOrdinal, array &$consumedSourceIds, int &$unlinkedEvents): int
     {
         $events = 0;
         $byPathKind = [];
@@ -382,6 +388,7 @@ final class RunLineageHandler
             $sources = $byPathKind[$key] ?? [];
             if (count($sources) === 1) {
                 $source = $sources[0];
+                $consumedSourceIds[(string) $source['id']] = true;
                 $this->store->insertEvent($this->eventRowWithSource($this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++), $runId, $repositoryId, $profileId, $commitSha, $parentSha, LineageEventType::Extracted, EvidenceType::Inferred, 0.75, $this->resolver->ruleVersion(), $source, (string) $item['entity_id'], $item['observation'], (string) $item['fingerprint'], [$this->candidateFromEntity($source)], $commitTime));
                 $events++;
                 continue;
@@ -396,6 +403,9 @@ final class RunLineageHandler
             $confidence = ($isFirstEver || $sameKindUnmatched === []) ? 1.0 : 0.0;
             $this->store->insertEvent($this->eventRow($this->eventId($repositoryId, $profileId, $commitSha, $eventOrdinal++), $runId, $repositoryId, $profileId, $commitSha, $parentSha, $type, $evidence, $confidence, $this->resolver->ruleVersion(), null, (string) $item['entity_id'], $item['observation'], (string) $item['fingerprint'], null, $commitTime));
             $events++;
+            if ($type === LineageEventType::Unlinked) {
+                $unlinkedEvents++;
+            }
         }
 
         return $events;
@@ -537,18 +547,6 @@ final class RunLineageHandler
     private function eventId(string $repositoryId, string $profileId, string $commitSha, int $ordinal): string
     {
         return $this->id('le', $repositoryId, $profileId, $commitSha, str_pad((string) $ordinal, 6, '0', STR_PAD_LEFT));
-    }
-
-    private function runId(string $repositoryId, string $profileId, string $fromSha, string $toSha): string
-    {
-        for ($attempt = 0; $attempt < 100; $attempt++) {
-            $candidate = $this->id('lr', $repositoryId, $profileId, $this->ruleVersion, $fromSha, $toSha, (string) $attempt);
-            if ($this->store->findRunById($candidate) === null) {
-                return $candidate;
-            }
-        }
-
-        throw new \RuntimeException('Unable to allocate a lineage run id.');
     }
 
     private function id(string $prefix, string ...$parts): string

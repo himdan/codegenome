@@ -14,14 +14,6 @@ final class DoctrineLineageStore implements LineageStorePort
     }
 
     /** @return array<string,mixed>|null */
-    public function findProfileById(string $profileId): ?array
-    {
-        $row = $this->connection->fetchAssociative('SELECT * FROM analysis_profile WHERE id = ?', [$profileId]);
-
-        return $row === false ? null : $row;
-    }
-
-    /** @return array<string,mixed>|null */
     public function findAnalysisWatermark(string $repositoryId, string $scopeRef): ?array
     {
         $row = $this->connection->fetchAssociative(
@@ -43,20 +35,13 @@ final class DoctrineLineageStore implements LineageStorePort
         return $row === false ? null : $row;
     }
 
-    /** @return array<string,mixed>|null */
-    public function findRunById(string $runId): ?array
-    {
-        $row = $this->connection->fetchAssociative('SELECT * FROM lineage_run WHERE id = ?', [$runId]);
-
-        return $row === false ? null : $row;
-    }
-
     /** @param array<string,mixed> $data */
-    public function createRun(array $data, \DateTimeImmutable $now): void
+    public function createRun(array $data, \DateTimeImmutable $now): bool
     {
-        $this->connection->executeStatement(
+        return $this->connection->executeStatement(
             'INSERT INTO lineage_run (id, repository_id, profile_id, rule_version, status, from_commit_sha, to_commit_sha, started_at)
-             VALUES (:id, :repository_id, :profile_id, :rule_version, :status, :from_commit_sha, :to_commit_sha, :started_at)',
+             VALUES (:id, :repository_id, :profile_id, :rule_version, :status, :from_commit_sha, :to_commit_sha, :started_at)
+             ON CONFLICT (id) DO NOTHING',
             [
                 'id' => (string) $data['id'],
                 'repository_id' => (string) $data['repository_id'],
@@ -67,7 +52,7 @@ final class DoctrineLineageStore implements LineageStorePort
                 'to_commit_sha' => $data['to_commit_sha'] ?? null,
                 'started_at' => $now->format('Y-m-d H:i:sP'),
             ],
-        );
+        ) > 0;
     }
 
     /** @param array<string,mixed> $data */
@@ -99,11 +84,11 @@ final class DoctrineLineageStore implements LineageStorePort
     }
 
     /** @return list<array<string,mixed>> */
-    public function listActiveEntities(string $repositoryId, string $profileId, string $commitSha): array
+    public function listActiveEntities(string $repositoryId, string $profileId): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT * FROM lineage_entity WHERE repository_id = ? AND profile_id = ? AND last_seen_commit_sha = ?',
-            [$repositoryId, $profileId, $commitSha],
+            'SELECT * FROM lineage_entity WHERE repository_id = ? AND profile_id = ? AND deleted_commit_sha IS NULL ORDER BY id',
+            [$repositoryId, $profileId],
         );
 
         /** @var list<array<string,mixed>> $rows */
@@ -135,6 +120,14 @@ final class DoctrineLineageStore implements LineageStorePort
         );
     }
 
+    public function markEntityDeleted(string $entityId, string $commitSha): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE lineage_entity SET deleted_commit_sha = :commit_sha WHERE id = :id',
+            ['id' => $entityId, 'commit_sha' => $commitSha],
+        );
+    }
+
     /** @param array<string,mixed> $event */
     public function insertEvent(array $event): void
     {
@@ -157,7 +150,7 @@ final class DoctrineLineageStore implements LineageStorePort
                 last_lineage_run_id = EXCLUDED.last_lineage_run_id,
                 updated_at = EXCLUDED.updated_at',
             [
-                'id' => 'lw_' . bin2hex(random_bytes(12)),
+                'id' => $this->id('lw', $repositoryId, $profileId),
                 'repository_id' => $repositoryId,
                 'profile_id' => $profileId,
                 'last_commit_sha' => $commitSha,
@@ -202,5 +195,10 @@ final class DoctrineLineageStore implements LineageStorePort
 
         /** @var list<array<string,mixed>> $rows */
         return $rows;
+    }
+
+    private function id(string $prefix, string ...$parts): string
+    {
+        return $prefix . '_' . substr(hash('sha256', implode("\0", $parts)), 0, 24);
     }
 }

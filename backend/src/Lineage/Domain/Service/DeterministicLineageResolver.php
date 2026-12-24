@@ -113,9 +113,6 @@ final class DeterministicLineageResolver
         $sameName = (string) $observation['qualified_name'] === (string) $entity['qualified_name'];
         $samePath = (string) $observation['path'] === (string) $entity['path'];
         $sameKind = (string) $observation['kind'] === (string) $entity['kind'];
-        $samePos = isset($entity['start_line'], $observation['start_line'])
-            && (int) $observation['start_line'] === (int) $entity['start_line']
-            && (int) ($observation['start_column'] ?? -1) === (int) ($entity['start_column'] ?? -1);
 
         $confidence = 0.0;
         $reason = 'no_match';
@@ -150,7 +147,6 @@ final class DeterministicLineageResolver
             'same_name' => $sameName,
             'same_path' => $samePath,
             'same_kind' => $sameKind,
-            'same_pos' => $samePos,
             'confidence' => $confidence,
             'reason' => $reason,
         ];

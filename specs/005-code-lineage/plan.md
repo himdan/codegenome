@@ -73,7 +73,7 @@ backend/
 ├── src/Lineage/
 │   ├── Domain/
 │   │   ├── Model/                # LineageEntity, LineageEvent, LineageRun, LineageWatermark
-│   │   ├── Value/                # LineageEventType, EvidenceType, LineageRuleVersion
+│   │   ├── Value/                # LineageEventType, EvidenceType
 │   │   ├── Service/              # DeterministicLineageResolver (signals, weights, thresholds, ambiguity)
 │   │   └── Port/                 # LineageEvidencePort, LineageStorePort
 │   ├── Application/
