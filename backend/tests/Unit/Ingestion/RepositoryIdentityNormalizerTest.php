@@ -63,6 +63,28 @@ final class RepositoryIdentityNormalizerTest extends TestCase
             ],
         ];
 
+        yield 'local file url with localhost authority' => [
+            'file://localhost/srv/repos/demo',
+            null,
+            [
+                'source_kind' => SourceKind::LOCAL_PATH,
+                'canonical_identity' => '/srv/repos/demo',
+                'primary_source_reference' => '/srv/repos/demo',
+                'display_name' => 'demo',
+            ],
+        ];
+
+        yield 'https url collapses parent segments' => [
+            'https://github.com/org/../other/repo.git/',
+            null,
+            [
+                'source_kind' => SourceKind::HTTPS_REMOTE,
+                'canonical_identity' => 'https://github.com/other/repo',
+                'primary_source_reference' => 'https://github.com/other/repo',
+                'display_name' => 'repo',
+            ],
+        ];
+
         yield 'https url strips .git and trailing slash' => [
             'https://GitHub.com/Org/Repo.git/',
             null,
@@ -126,6 +148,8 @@ final class RepositoryIdentityNormalizerTest extends TestCase
         yield 'scp syntax is not supported' => ['git@github.com:org/repo.git', 'SSH/scp'];
         yield 'embedded credentials are rejected' => ['https://user:pass@github.com/org/repo.git', 'Embedded credentials'];
         yield 'url without repository path' => ['https://github.com', 'must include a repository path'];
+        yield 'relative local path is rejected' => ['srv/repos/demo', 'must be absolute'];
+        yield 'remote file url is rejected' => ['file://example.com/srv/repos/demo', 'without a remote host'];
     }
 
     public function testDisplayNameFallsBackForRootPath(): void

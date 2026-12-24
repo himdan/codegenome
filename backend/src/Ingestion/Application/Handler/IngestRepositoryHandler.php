@@ -71,145 +71,170 @@ final class IngestRepositoryHandler
         ], $now);
         $runId = (string) $runRow['id'];
 
-        $this->runs->markRunRunning($runId, $scopeRef, null, null, $now);
-
         try {
-            $probe = $this->git->probeRepository($sourceReference);
-        } catch (GitCommandFailed $e) {
-            return $this->fail($runId, 'source_unreachable', $e->getMessage(), false);
-        }
+            $this->runs->markRunRunning($runId, $scopeRef, null, null, $now);
 
-        $headSha = $probe['head_sha'];
-        $resolvedScopeRef = $probe['default_branch'] !== null
-            ? 'refs/heads/' . $probe['default_branch']
-            : $scopeRef;
+            try {
+                $probe = $this->git->probeRepository($sourceReference);
+            } catch (GitCommandFailed $e) {
+                return $this->fail($runId, 'source_unreachable', $e->getMessage(), false);
+            }
 
-        $gitVersion = null;
-        try {
-            $gitVersion = $this->git->gitVersion();
-        } catch (GitCommandFailed) {
+            $headSha = $probe['head_sha'];
+            $resolvedScopeRef = $probe['default_branch'] !== null
+                ? 'refs/heads/' . $probe['default_branch']
+                : $scopeRef;
+
             $gitVersion = null;
-        }
+            try {
+                $gitVersion = $this->git->gitVersion();
+            } catch (GitCommandFailed) {
+                $gitVersion = null;
+            }
 
-        $this->runs->recordRunResolution($runId, $resolvedScopeRef, $headSha, $gitVersion);
+            $this->runs->recordRunResolution($runId, $resolvedScopeRef, $headSha, $gitVersion);
 
-        if ($probe['is_empty'] || $headSha === null) {
-            return $this->succeed($runId, $resolvedScopeRef, null, 0, 0, 0, 0, 0);
-        }
+            $overrun = $this->checkRuntime($runId, $wallClockStart, $maxRuntimeSeconds);
+            if ($overrun !== null) {
+                return $overrun;
+            }
 
-        $watermark = $this->runs->findWatermark($repositoryId, $scopeRef);
-        $afterSha = null;
+            if ($probe['is_empty'] || $headSha === null) {
+                return $this->succeed($runId, $resolvedScopeRef, null, 0, 0, 0, 0, 0);
+            }
 
-        if ($watermark !== null) {
-            $lastSha = (string) $watermark['last_ingested_commit_sha'];
-            $ancestor = true;
-            if ($lastSha !== $headSha) {
-                try {
-                    $ancestor = $this->git->isAncestor($sourceReference, $lastSha, $headSha);
-                } catch (GitCommandFailed $e) {
-                    return $this->fail($runId, 'internal', $e->getMessage(), false);
+            $watermark = $this->runs->findWatermark($repositoryId, $scopeRef);
+            $afterSha = null;
+
+            if ($watermark !== null) {
+                $lastSha = (string) $watermark['last_ingested_commit_sha'];
+                $ancestor = true;
+                if ($lastSha !== $headSha) {
+                    try {
+                        $ancestor = $this->git->isAncestor($sourceReference, $lastSha, $headSha);
+                    } catch (GitCommandFailed $e) {
+                        return $this->fail($runId, 'internal', $e->getMessage(), false);
+                    }
                 }
-            }
 
-            $decision = $this->watermarkPolicy->evaluate($lastSha, $headSha, $ancestor);
-            if ($decision['conflict']) {
-                $this->repositories->markConflict($repositoryId, $this->now());
-                $this->runs->markWatermarkConflict($repositoryId, $scopeRef, $this->now());
-                return $this->fail(
-                    $runId,
-                    'conflict',
-                    'Watermark commit is not an ancestor of the current default-branch head. History rewrite detected; incremental ingestion is blocked until an explicit operator resolution is recorded.',
-                    true
-                );
-            }
+                $decision = $this->watermarkPolicy->evaluate($lastSha, $headSha, $ancestor);
+                if ($decision['conflict']) {
+                    $this->repositories->markConflict($repositoryId, $this->now());
+                    $this->runs->markWatermarkConflict($repositoryId, $scopeRef, $this->now());
+                    return $this->fail(
+                        $runId,
+                        'conflict',
+                        'Watermark commit is not an ancestor of the current default-branch head. History rewrite detected; incremental ingestion is blocked until an explicit operator resolution is recorded.',
+                        true
+                    );
+                }
 
-            $afterSha = $decision['after_sha'];
-        }
-
-        try {
-            $commitShas = $this->git->listCommitShas($sourceReference, $headSha, $afterSha);
-        } catch (GitCommandFailed $e) {
-            return $this->fail($runId, 'internal', $e->getMessage(), false);
-        }
-
-        if (count($commitShas) > $maxCommits) {
-            return $this->fail(
-                $runId,
-                'limit_exceeded',
-                sprintf('Commit limit exceeded: discovered %d commits but the configured maximum is %d.', count($commitShas), $maxCommits),
-                false
-            );
-        }
-
-        /** @var list<CommitEvidenceDTO> $commits */
-        $commits = [];
-        /** @var list<FileChangeEvidenceDTO> $fileChanges */
-        $fileChanges = [];
-        /** @var list<array{commit: CommitEvidenceDTO, raw: array{commit: string, changes: string}}> $rawRecords */
-        $rawRecords = [];
-        $filesDiscovered = 0;
-
-        foreach ($commitShas as $commitSha) {
-            if (microtime(true) - $wallClockStart > $maxRuntimeSeconds) {
-                return $this->fail(
-                    $runId,
-                    'limit_exceeded',
-                    sprintf('Runtime limit exceeded: the configured maximum is %d seconds.', $maxRuntimeSeconds),
-                    false
-                );
+                $afterSha = $decision['after_sha'];
             }
 
             try {
-                $read = $this->git->readCommit($sourceReference, $commitSha);
+                $commitShas = $this->git->listCommitShas($sourceReference, $headSha, $afterSha);
             } catch (GitCommandFailed $e) {
                 return $this->fail($runId, 'internal', $e->getMessage(), false);
             }
 
-            if (count($read['files']) > $this->maxChangedFilesPerCommit) {
+            if (count($commitShas) > $maxCommits) {
                 return $this->fail(
                     $runId,
                     'limit_exceeded',
-                    sprintf(
-                        'Changed-files limit exceeded for commit %s: %d files but the configured maximum is %d.',
-                        $commitSha,
-                        count($read['files']),
-                        $this->maxChangedFilesPerCommit
-                    ),
+                    sprintf('Commit limit exceeded: discovered %d commits but the configured maximum is %d.', count($commitShas), $maxCommits),
                     false
                 );
             }
 
-            $commits[] = $read['commit'];
-            $filesDiscovered += count($read['files']);
-            foreach ($read['files'] as $fileChange) {
-                $fileChanges[] = $fileChange;
+            $overrun = $this->checkRuntime($runId, $wallClockStart, $maxRuntimeSeconds);
+            if ($overrun !== null) {
+                return $overrun;
             }
-            $rawRecords[] = ['commit' => $read['commit'], 'raw' => $read['raw']];
-        }
 
-        try {
-            $rawEvidenceRef = $this->artifacts->write($runId, $rawRecords);
-            $counts = $this->runs->persistEvidence($repositoryId, $runId, $commits, $fileChanges);
-            $this->runs->setRawEvidenceRef($runId, $rawEvidenceRef);
+            /** @var list<CommitEvidenceDTO> $commits */
+            $commits = [];
+            /** @var list<FileChangeEvidenceDTO> $fileChanges */
+            $fileChanges = [];
+            /** @var list<array{commit: CommitEvidenceDTO, raw: array{commit: string, changes: string}}> $rawRecords */
+            $rawRecords = [];
+            $filesDiscovered = 0;
+
+            foreach ($commitShas as $commitSha) {
+                $overrun = $this->checkRuntime($runId, $wallClockStart, $maxRuntimeSeconds);
+                if ($overrun !== null) {
+                    return $overrun;
+                }
+
+                try {
+                    $read = $this->git->readCommit($sourceReference, $commitSha);
+                } catch (GitCommandFailed $e) {
+                    return $this->fail($runId, 'internal', $e->getMessage(), false);
+                }
+
+                if (count($read['files']) > $this->maxChangedFilesPerCommit) {
+                    return $this->fail(
+                        $runId,
+                        'limit_exceeded',
+                        sprintf(
+                            'Changed-files limit exceeded for commit %s: %d files but the configured maximum is %d.',
+                            $commitSha,
+                            count($read['files']),
+                            $this->maxChangedFilesPerCommit
+                        ),
+                        false
+                    );
+                }
+
+                $commits[] = $read['commit'];
+                $filesDiscovered += count($read['files']);
+                foreach ($read['files'] as $fileChange) {
+                    $fileChanges[] = $fileChange;
+                }
+                $rawRecords[] = ['commit' => $read['commit'], 'raw' => $read['raw']];
+            }
+
+            $overrun = $this->checkRuntime($runId, $wallClockStart, $maxRuntimeSeconds);
+            if ($overrun !== null) {
+                return $overrun;
+            }
+
+            try {
+                $rawEvidenceRef = $this->artifacts->write($runId, $rawRecords);
+                $counts = $this->runs->persistEvidence($repositoryId, $runId, $commits, $fileChanges, $headSha);
+                $this->runs->setRawEvidenceRef($runId, $rawEvidenceRef);
+            } catch (\Throwable $e) {
+                return $this->fail($runId, 'internal', 'Evidence persistence failed: ' . $this->sanitizer->sanitize($e->getMessage()), false);
+            }
+
+            return $this->succeed(
+                $runId,
+                $resolvedScopeRef,
+                $headSha,
+                count($commitShas),
+                $counts['ingested'],
+                $counts['skipped'],
+                $filesDiscovered,
+                $counts['files_ingested'],
+                $rawEvidenceRef
+            );
         } catch (\Throwable $e) {
-            return $this->fail($runId, 'internal', 'Evidence persistence failed: ' . $this->sanitizer->sanitize($e->getMessage()), false, $wallClockStart);
+            return $this->fail($runId, 'internal', $e->getMessage(), false);
+        }
+    }
+
+    private function checkRuntime(string $runId, float $startedAt, int $maxRuntimeSeconds): ?IngestRepositoryResult
+    {
+        if (microtime(true) - $startedAt <= $maxRuntimeSeconds) {
+            return null;
         }
 
-        $result = $this->succeed(
+        return $this->fail(
             $runId,
-            $resolvedScopeRef,
-            $headSha,
-            count($commitShas),
-            $counts['ingested'],
-            $counts['skipped'],
-            $filesDiscovered,
-            $counts['files_ingested'],
-            $rawEvidenceRef
+            'limit_exceeded',
+            sprintf('Runtime limit exceeded: the configured maximum is %d seconds.', $maxRuntimeSeconds),
+            false
         );
-
-        $this->runs->upsertWatermark($repositoryId, $scopeRef, $headSha, $runId, $this->now());
-
-        return $result;
     }
 
     private function succeed(
@@ -242,7 +267,6 @@ final class IngestRepositoryHandler
         string $category,
         string $safeMessage,
         bool $conflictDetected,
-        ?float $startedAt = null,
     ): IngestRepositoryResult {
         $message = $this->sanitizer->sanitize($safeMessage);
         $this->runs->markRunFailed($runId, $category, $message, $conflictDetected, $this->now());

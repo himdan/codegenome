@@ -35,7 +35,7 @@ PostgreSQL CLIs).
 
 | Command | Result |
 |---|---|
-| `./scripts/verify.sh --gate all` | Passed: docs/ADR check OK (including ADR-0011), PHP-CS-Fixer 0/121 fixable, PHPStan no errors, parser unittest 6/6 OK, PHPUnit 93 tests / 582 assertions OK (1 PHPUnit deprecation). |
+| `./scripts/verify.sh --gate all` | Passed: docs/ADR check OK (including ADR-0011), PHP-CS-Fixer 0/115 fixable, PHPStan no errors, parser unittest 6/6 OK, PHPUnit 102 tests / 614 assertions OK (1 PHPUnit deprecation). |
 | `docker compose run --rm -e DATABASE_URL='pgsql://codegenome:codegenome@postgres:5432/codegenome_test?serverVersion=16&charset=utf8' -u "$(id -u):$(id -g)" php php vendor/bin/phpunit --testsuite integration --filter 'Lineage'` | 18 tests / 105 assertions OK. |
 
 ### Integration coverage

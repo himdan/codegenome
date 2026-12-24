@@ -98,15 +98,15 @@ final class DoctrineRepositoryRegistrationStore
         }
 
         $run = $this->connection->fetchAssociative(
-            'SELECT * FROM ingestion_run WHERE repository_id = :id ORDER BY created_at DESC LIMIT 1',
+            'SELECT * FROM ingestion_run WHERE repository_id = :id ORDER BY created_at DESC, id DESC LIMIT 1',
             ['id' => $repositoryId]
         );
         $lastSuccessfulRun = $this->connection->fetchAssociative(
-            "SELECT * FROM ingestion_run WHERE repository_id = :id AND status = 'succeeded' ORDER BY finished_at DESC LIMIT 1",
+            "SELECT * FROM ingestion_run WHERE repository_id = :id AND status = 'succeeded' ORDER BY finished_at DESC, id DESC LIMIT 1",
             ['id' => $repositoryId]
         );
         $watermark = $this->connection->fetchAssociative(
-            'SELECT * FROM ingestion_watermark WHERE repository_id = :id AND scope_ref = :scope ORDER BY updated_at DESC LIMIT 1',
+            'SELECT * FROM ingestion_watermark WHERE repository_id = :id AND scope_ref = :scope ORDER BY updated_at DESC, id DESC LIMIT 1',
             ['id' => $repositoryId, 'scope' => $repo['default_scope_ref']]
         );
 

@@ -7,6 +7,7 @@ namespace App\Ingestion\Infrastructure\Console;
 use App\Ingestion\Application\Command\IngestRepositoryCommand;
 use App\Ingestion\Application\Handler\IngestRepositoryHandler;
 use App\Ingestion\Domain\Exception\RepositoryConflictState;
+use App\Ingestion\Domain\Service\SourceReferenceSanitizer;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -16,8 +17,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand(name: 'app:ingestion:run', description: 'Ingest Git history evidence for a registered repository (synchronous v1 run).')]
 final class IngestRepositoryConsoleCommand extends Command
 {
-    public function __construct(private readonly IngestRepositoryHandler $handler)
-    {
+    public function __construct(
+        private readonly IngestRepositoryHandler $handler,
+        private readonly SourceReferenceSanitizer $sanitizer,
+    ) {
         parent::__construct();
     }
 
@@ -70,7 +73,7 @@ final class IngestRepositoryConsoleCommand extends Command
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
             return Command::FAILURE;
         } catch (\Throwable $e) {
-            $output->writeln('<error>Internal error: ' . $e->getMessage() . '</error>');
+            $output->writeln('<error>Internal error: ' . $this->sanitizer->sanitize($e->getMessage()) . '</error>');
             return Command::FAILURE;
         }
 

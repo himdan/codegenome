@@ -37,9 +37,19 @@ final class GitCliAdapter implements GitHistoryPort, GitSnapshotPort
     {
         $base = $this->prepareRepository($sourceReference);
 
+        $this->run($base, ['rev-parse', '--git-dir'], $sourceReference, true, 'probe');
         $head = $this->run($base, ['rev-parse', '--verify', 'HEAD'], $sourceReference, false);
         if ($head['exit_code'] !== 0) {
-            return ['default_branch' => null, 'head_sha' => null, 'is_empty' => true];
+            $refs = $this->run($base, ['show-ref', '--quiet'], $sourceReference, false);
+            if ($refs['exit_code'] === 1) {
+                return ['default_branch' => null, 'head_sha' => null, 'is_empty' => true];
+            }
+
+            throw new GitCommandFailed(
+                $this->safeFailure('Unable to read repository HEAD.', $head['error'] !== '' ? $head['error'] : $refs['error']),
+                'probe',
+                $head['exit_code']
+            );
         }
 
         $headSha = trim($head['output']);

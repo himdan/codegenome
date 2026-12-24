@@ -75,4 +75,72 @@ final class IngestionFailureSafetyTest extends IngestionTestCase
         self::assertSame($head, $watermark['last_ingested_commit_sha']);
         self::assertSame('active', $watermark['status']);
     }
+
+    public function testNonGitDirectoryFailsInsteadOfClaimingEmptySuccess(): void
+    {
+        $directory = sys_get_temp_dir() . '/codegenome-not-git-' . bin2hex(random_bytes(4));
+        mkdir($directory, 0775, true);
+
+        try {
+            $repositoryId = $this->registerRepository($directory);
+            $result = $this->runIngestion($repositoryId);
+
+            self::assertSame(Command::FAILURE, $result['exitCode']);
+            self::assertSame('failed', $result['status']);
+            self::assertSame('source_unreachable', ((array) $result['error'])['category']);
+            self::assertStringContainsString('not a git repository', strtolower((string) ((array) $result['error'])['message']));
+            self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ingestion_watermark'));
+        } finally {
+            rmdir($directory);
+        }
+    }
+
+    public function testWatermarkFailureRollsBackEvidenceAndFailsRun(): void
+    {
+        $repository = $this->fixtures->create('atomic-watermark');
+        $this->fixtures->commitFile($repository, 'README.md', "one\n", 'first');
+        $repositoryId = $this->registerRepository($repository);
+
+        $this->connection->executeStatement("CREATE FUNCTION fail_watermark() RETURNS trigger AS \$\$ BEGIN RAISE EXCEPTION 'db down'; END; \$\$ LANGUAGE plpgsql");
+        $this->connection->executeStatement('CREATE TRIGGER fail_watermark BEFORE INSERT ON ingestion_watermark FOR EACH ROW EXECUTE FUNCTION fail_watermark()');
+
+        try {
+            $result = $this->runIngestion($repositoryId);
+
+            self::assertSame(Command::FAILURE, $result['exitCode']);
+            self::assertSame('failed', $result['status']);
+            self::assertSame('internal', ((array) $result['error'])['category']);
+            self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM commit_evidence'));
+            self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ingestion_watermark'));
+            self::assertSame('failed', (string) $this->connection->fetchOne('SELECT status FROM ingestion_run'));
+        } finally {
+            $this->connection->executeStatement('DROP TRIGGER IF EXISTS fail_watermark ON ingestion_watermark');
+            $this->connection->executeStatement('DROP FUNCTION IF EXISTS fail_watermark()');
+        }
+    }
+
+    public function testUnexpectedFailureMarksRunFailed(): void
+    {
+        $repository = $this->fixtures->create('unexpected-failure');
+        $this->fixtures->commitFile($repository, 'README.md', "one\n", 'first');
+        $repositoryId = $this->registerRepository($repository);
+
+        $this->connection->executeStatement("CREATE FUNCTION fail_resolution() RETURNS trigger AS \$\$ BEGIN IF NEW.resolved_scope_ref = 'refs/heads/main' THEN RAISE EXCEPTION 'db down'; END IF; RETURN NEW; END; \$\$ LANGUAGE plpgsql");
+        $this->connection->executeStatement('CREATE TRIGGER fail_resolution BEFORE UPDATE ON ingestion_run FOR EACH ROW EXECUTE FUNCTION fail_resolution()');
+
+        try {
+            $result = $this->runIngestion($repositoryId);
+
+            self::assertSame(Command::FAILURE, $result['exitCode']);
+            self::assertSame('failed', $result['status']);
+            self::assertSame('internal', ((array) $result['error'])['category']);
+            $run = $this->connection->fetchAssociative('SELECT status, finished_at FROM ingestion_run');
+            self::assertNotFalse($run);
+            self::assertSame('failed', $run['status']);
+            self::assertNotNull($run['finished_at']);
+        } finally {
+            $this->connection->executeStatement('DROP TRIGGER IF EXISTS fail_resolution ON ingestion_run');
+            $this->connection->executeStatement('DROP FUNCTION IF EXISTS fail_resolution()');
+        }
+    }
 }

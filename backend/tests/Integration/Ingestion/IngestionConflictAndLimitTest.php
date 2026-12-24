@@ -67,4 +67,24 @@ final class IngestionConflictAndLimitTest extends IngestionTestCase
         self::assertSame($rewrittenHead, trim((string) $this->fixtures->headSha($repository)));
         self::assertSame($evidenceBefore, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM commit_evidence'));
     }
+
+    public function testRuntimeLimitIsEnforcedOutsideCommitLoop(): void
+    {
+        $repository = $this->fixtures->create('runtime-limit');
+        $repositoryId = $this->registerRepository($repository);
+
+        $this->connection->executeStatement("CREATE FUNCTION slow_resolution() RETURNS trigger AS \$\$ BEGIN IF OLD.status = 'running' AND NEW.status = 'running' THEN PERFORM pg_sleep(1.2); END IF; RETURN NEW; END; \$\$ LANGUAGE plpgsql");
+        $this->connection->executeStatement('CREATE TRIGGER slow_resolution BEFORE UPDATE ON ingestion_run FOR EACH ROW EXECUTE FUNCTION slow_resolution()');
+
+        try {
+            $result = $this->runIngestion($repositoryId, ['--max-runtime-seconds' => '1']);
+
+            self::assertSame(Command::FAILURE, $result['exitCode']);
+            self::assertSame('limit_exceeded', ((array) $result['error'])['category']);
+            self::assertSame('failed', (string) $this->connection->fetchOne('SELECT status FROM ingestion_run'));
+        } finally {
+            $this->connection->executeStatement('DROP TRIGGER IF EXISTS slow_resolution ON ingestion_run');
+            $this->connection->executeStatement('DROP FUNCTION IF EXISTS slow_resolution()');
+        }
+    }
 }

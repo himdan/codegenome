@@ -63,4 +63,21 @@ final class IncrementalIngestionTest extends IngestionTestCase
         self::assertSame($commits, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM commit_evidence'));
         self::assertSame($files, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM file_change_evidence'));
     }
+
+    public function testStatusReportsNewestRunWhenTimestampsTie(): void
+    {
+        $repository = $this->fixtures->create('status-tie');
+        $this->fixtures->commitFile($repository, 'README.md', "one\n", 'first');
+        $repositoryId = $this->registerRepository($repository);
+
+        $this->runIngestion($repositoryId);
+        $secondRunId = (string) $this->runIngestion($repositoryId)['runId'];
+        $this->connection->executeStatement("UPDATE ingestion_run SET created_at = '2020-01-01 00:00:00+00'");
+
+        $tester = $this->commandTester('app:ingestion:status');
+        $tester->execute(['--repository' => $repositoryId]);
+        $status = $this->json($tester->getDisplay());
+
+        self::assertSame($secondRunId, $status['last_run']['id']);
+    }
 }

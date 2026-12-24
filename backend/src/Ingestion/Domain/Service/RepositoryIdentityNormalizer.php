@@ -58,13 +58,12 @@ final class RepositoryIdentityNormalizer
             $port = null;
         }
 
-        $path = (string) ($parts['path'] ?? '');
-        $path = preg_replace('#/+#', '/', $path) ?? $path;
-        $path = rtrim($path, '/');
+        $path = rtrim((string) ($parts['path'] ?? ''), '/');
         if (str_ends_with($path, '.git')) {
             $path = substr($path, 0, -4);
         }
-        if ($path === '' || $path === '/') {
+        $path = $this->normalizePath($path);
+        if ($path === '' || $path === '/' || $path === '.') {
             throw new \InvalidArgumentException('Remote repository URL must include a repository path.');
         }
         if (!str_starts_with($path, '/')) {
@@ -89,7 +88,16 @@ final class RepositoryIdentityNormalizer
     private function normalizeLocalPath(string $ref, ?string $name): array
     {
         if (str_starts_with($ref, 'file://')) {
-            $ref = substr($ref, 7);
+            $parsed = parse_url($ref);
+            $host = strtolower((string) ($parsed['host'] ?? ''));
+            if ($host !== '' && $host !== 'localhost') {
+                throw new \InvalidArgumentException('Only local file:// URLs without a remote host are supported.');
+            }
+            $ref = (string) ($parsed['path'] ?? '');
+        }
+
+        if (!str_starts_with($ref, '/')) {
+            throw new \InvalidArgumentException('Local repository path must be absolute.');
         }
 
         $normalized = $this->normalizePath($ref);

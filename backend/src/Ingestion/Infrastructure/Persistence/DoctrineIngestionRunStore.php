@@ -126,7 +126,7 @@ final class DoctrineIngestionRunStore
      * @param list<FileChangeEvidenceDTO> $fileChanges
      * @return array{ingested:int, skipped:int, files_ingested:int}
      */
-    public function persistEvidence(string $repositoryId, string $runId, array $commits, array $fileChanges): array
+    public function persistEvidence(string $repositoryId, string $runId, array $commits, array $fileChanges, string $headSha): array
     {
         $filesByCommit = [];
         foreach ($fileChanges as $fileChange) {
@@ -212,6 +212,8 @@ final class DoctrineIngestionRunStore
                     );
                 }
             }
+
+            $this->upsertWatermark($repositoryId, 'default_branch_head', $headSha, $runId, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
 
             $this->connection->commit();
         } catch (\Throwable $e) {

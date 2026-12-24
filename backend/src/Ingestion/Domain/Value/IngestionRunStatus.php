@@ -11,12 +11,4 @@ enum IngestionRunStatus: string
     case SUCCEEDED = 'succeeded';
     case FAILED = 'failed';
     case CANCELLED = 'cancelled';
-
-    public function isTerminal(): bool
-    {
-        return match ($this) {
-            self::SUCCEEDED, self::FAILED, self::CANCELLED => true,
-            self::QUEUED, self::RUNNING => false,
-        };
-    }
 }
